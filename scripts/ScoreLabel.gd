@@ -1,4 +1,4 @@
-extends Label3D
+extends Label
 
 var score = 0
 
