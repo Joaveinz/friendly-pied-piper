@@ -29,7 +29,7 @@ godot --headless --max-fps 60 --script res://tests/terrain.gd
 
 The gameplay test runs the menu, volume controls, rat following, river scoring,
 fall recovery, win screen and replay. The terrain test checks the ground, the
-paths to the river and that players cannot leave the valley. It takes a few minutes.
+paths to the river and that players cannot leave the valley. It takes about a minute.
 
 ## Edit the valley
 
