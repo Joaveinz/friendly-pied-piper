@@ -1,9 +1,10 @@
 # Friendly Pied Piper
 
 Lead all ten rats out of Hameln and into the river that runs along the east
-side of the valley. The dirt paths east of the town square lead to it. Walk near a rat to
-attract it automatically. Stay close as you lead it to the water. If you
-outrun it, go back within range to pick it up again. Each rat scores once.
+side of the valley. The dirt paths east of the town square lead to it. Rats
+scurry about on their own until you play your pipe near them. Keep playing and
+stay close as you lead them to the water. If you stop or outrun a rat, it
+settles where it is until you play within range again. Each rat scores once.
 
 ## Run the game
 
@@ -11,8 +12,9 @@ Open [project.godot](project.godot) in Godot 4.8 stable (standard build,
 Forward+) and press F5. Allow time for the first asset import.
 
 - Move with WASD and look around with the mouse.
+- Hold the left mouse button to play the pipe. You can walk and jump while playing.
 - Press Space to jump.
-- Press Esc to release the pointer and left-click to resume mouse look.
+- Press Esc to release the pointer and left-click to resume mouse look. That click does not play the pipe.
 - You can wade through the river, but rats that touch the water drown and score.
 - Cliffs enclose the valley. If you ever fall through the world, you return to
   the starting position with your score intact.
@@ -25,11 +27,18 @@ From the repository root, using the Godot 4.8 console executable on your PATH:
 godot --headless --import
 godot --headless --max-fps 60 --script res://tests/gameplay.gd
 godot --headless --max-fps 60 --script res://tests/terrain.gd
+godot --headless --fixed-fps 60 --script res://tests/pipe.gd
+godot --headless --fixed-fps 60 --script res://tests/playthrough.gd
 ```
 
 The gameplay test runs the menu, volume controls, rat following, river scoring,
 fall recovery, win screen and replay. The terrain test checks the ground, the
 paths to the river and that players cannot leave the valley. It takes about a minute.
+The pipe test covers the pipe, its tune and the idle rats. The playthrough test wins
+the whole game with the real controls.
+
+The 3D view renders at 67% and is upscaled with FSR to keep integrated GPUs smooth.
+Raise `rendering/scaling_3d/scale` in the project settings for a sharper image.
 
 ## Edit the valley
 
@@ -57,6 +66,9 @@ Both scripts can print renderer or physics errors in headless mode. They succeed
 if the last lines say `Terrain generated` or `Navigation polygons`.
 
 ## Credits
+
+The pipe model and its synthesized reed tone in `assets/piper` were generated
+for this project. The tune in `scripts/pipe_tune.gd` is original.
 
 [Rat Animated](https://sketchfab.com/3d-models/rat-animated-cba5c3b8a946499083b4adfbb6d568b8)
 by [Lobbyvictor](https://sketchfab.com/Lobbyvictor), licensed under

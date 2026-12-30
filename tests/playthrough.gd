@@ -1,0 +1,126 @@
+extends SceneTree
+
+# Wins the game with the real controls: walk to a rat, play, and lead it into the river.
+
+const RAT_LIMIT = 120.0
+const WAIT_DISTANCE = 4.0
+
+var failures := 0
+var player: CharacterBody3D
+var level: Node
+var stuck_frames := 0
+
+
+func _initialize():
+	create_timer(1500).timeout.connect(func(): quit(1))
+	run.call_deferred()
+
+
+func check(condition: bool, message: String):
+	if not condition:
+		failures += 1
+		push_error(message)
+
+
+func river_x(z: float) -> float:
+	return 40.0 + 4.0 * sin(0.06 * z) + 2.5 * sin(0.023 * z + 1.0)
+
+
+func flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func walk_towards(target: Vector3):
+	var map: RID = player.get_world_3d().navigation_map
+	var path := NavigationServer3D.map_get_path(map, player.get_feet_position(), target, true)
+	var next := target
+	for point in path:
+		if flat_distance(point, player.global_position) > 0.6:
+			next = point
+			break
+	var offset := next - player.global_position
+	player.twist_pivot.rotation.y = atan2(-offset.x, -offset.z)
+	Input.action_press("move_forward")
+	var moved := player.get_real_velocity()
+	stuck_frames = stuck_frames + 1 if Vector2(moved.x, moved.z).length() < 1.0 else 0
+	if stuck_frames > 20:
+		Input.action_press("ui_accept")
+		stuck_frames = 0
+	else:
+		Input.action_release("ui_accept")
+
+
+func stand():
+	Input.action_release("move_forward")
+	Input.action_release("ui_accept")
+	stuck_frames = 0
+
+
+func is_won() -> bool:
+	return current_scene != level
+
+
+func lead(rat) -> bool:
+	for i in int(RAT_LIMIT * 60):
+		await physics_frame
+		if is_won() or not is_instance_valid(rat) or rat.is_queued_for_deletion():
+			return true
+		check(player.global_position.y > -3.0 and rat.global_position.y > -3.0, "Fell through the ground")
+		if failures:
+			return false
+		var distance := flat_distance(player.global_position, rat.global_position)
+		if not Input.is_action_pressed("play_pipe"):
+			if distance > 3.0:
+				walk_towards(rat.global_position)
+			else:
+				Input.action_press("play_pipe")
+				stand()
+		elif distance > 7.5:
+			Input.action_release("play_pipe")
+		elif distance > WAIT_DISTANCE or not player.is_playing:
+			stand()
+		else:
+			var z := clampf(player.global_position.z, -45.0, 45.0)
+			var goal := Vector3(river_x(z) + 1.0, -1.2, z)
+			if flat_distance(player.global_position, goal) > 1.0:
+				walk_towards(goal)
+			else:
+				stand()
+	return false
+
+
+func run():
+	change_scene_to_file("res://scenes/Medieval_Town_1.tscn")
+	await scene_changed
+	level = current_scene
+	player = level.get_node("Player")
+	for i in 60: await physics_frame
+	var frames := Engine.get_physics_frames()
+	while not is_won() and not failures:
+		var nearest = null
+		for rat in get_nodes_in_group("rats"):
+			if not nearest or flat_distance(rat.global_position, player.global_position) < flat_distance(nearest.global_position, player.global_position):
+				nearest = rat
+		if not nearest:
+			await process_frame
+			continue
+		var rat_name: String = nearest.name
+		var from: Vector3 = nearest.global_position
+		var scored: bool = await lead(nearest)
+		check(scored, "%s never reached the river from %s" % [rat_name, from])
+		print("%s scored: %s at %.0f s" % [rat_name, scored, (Engine.get_physics_frames() - frames) / 60.0])
+		if not is_won():
+			Input.action_release("play_pipe")
+			stand()
+			await physics_frame
+			await physics_frame
+	for action in ["play_pipe", "move_forward", "ui_accept"]:
+		Input.action_release(action)
+	check(is_won() and current_scene and current_scene.name == "GameWon", "The game should be won")
+	if current_scene:
+		unload_current_scene()
+	await create_timer(0.2).timeout
+	OS.delay_msec(300)
+	await process_frame
+	print("Playthrough failures: ", failures)
+	quit(1 if failures else 0)
