@@ -3,6 +3,9 @@ extends CharacterBody3D
 signal playing_changed(is_playing: bool)
 
 const SPEED = 5.0
+const RUN_SPEED = 8.0
+const MIN_ZOOM = 1.6
+const MAX_ZOOM = 10.0
 const JUMP_VELOCITY = 4.5
 const ANGULAR_ACCELERATION = 10
 const RAISE_TIME = 0.3
@@ -31,6 +34,8 @@ var pitch_input := 0.0
 
 @onready var twist_pivot := get_node("%TwistPivot")
 @onready var pitch_pivot := get_node("%TwistPivot/PitchPivot")
+@onready var camera_arm: SpringArm3D = $TwistPivot/PitchPivot/CameraArm
+@onready var zoom_target := camera_arm.spring_length
 @onready var animation_tree = $Skeleton3D/Pete/AnimationTree
 @onready var spawn_position := global_position
 @onready var pipe_pose: PipePose = $Skeleton3D/Pete/Armature/Skeleton3D/PipePose
@@ -38,7 +43,12 @@ var pitch_input := 0.0
 @onready var play_hint: Label = $PlayHint/Label
 
 func _ready() -> void:
+	var animations: AnimationPlayer = $Skeleton3D/Pete/AnimationPlayer
+	animations.get_animation("Running").loop_mode = Animation.LOOP_LINEAR
 	animation_tree.active = true
+	var cape := preload("res://scripts/cape.gd").new($Skeleton3D/Pete/Armature/Skeleton3D)
+	add_child(cape)
+	camera_arm.add_excluded_object(get_rid())
 	floor_snap_length = 0.2
 	floor_constant_speed = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -108,6 +118,7 @@ func dismiss_hint() -> void:
 	hint_dismissed = true
 
 func _physics_process(delta):
+	camera_arm.spring_length = lerpf(camera_arm.spring_length, zoom_target, 1.0 - exp(-12.0 * delta))
 	if global_position.y < fall_height:
 		global_position = spawn_position
 		velocity = Vector3.ZERO
@@ -122,17 +133,19 @@ func _physics_process(delta):
 	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
 		velocity.y = JUMP_VELOCITY
 
-	# Get the input direction and handle the movement/deceleration.
-	# As good practice, you should replace UI actions with custom gameplay actions.
 	var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction = (twist_pivot.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	var sprinting := Input.is_action_pressed("sprint") and pipe_pose.raise == 0.0
+	var speed := RUN_SPEED if sprinting else SPEED
+	if is_playing:
+		speed = TownRat.SPEED
 	if direction:
-		velocity.x = direction.x * SPEED
-		velocity.z = direction.z * SPEED
+		velocity.x = direction.x * speed
+		velocity.z = direction.z * speed
 		$Skeleton3D.rotation.y = lerp_angle($Skeleton3D.rotation.y, atan2(velocity.x, velocity.z), delta * ANGULAR_ACCELERATION)
 	else:
-		velocity.x = move_toward(velocity.x, 0, SPEED)
-		velocity.z = move_toward(velocity.z, 0, SPEED)
+		velocity.x = 0
+		velocity.z = 0
 
 	twist_pivot.rotate_y(twist_input)
 	pitch_pivot.rotate_x(pitch_input)
@@ -142,7 +155,7 @@ func _physics_process(delta):
 	)
 	twist_input = 0
 	pitch_input = 0
-	update_animation_parameters()
+	update_animation_parameters(sprinting, delta)
 	move_and_slide()	
 	
 func _input(event):
@@ -152,6 +165,10 @@ func _input(event):
 		set_playing(false)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and not is_pointer_released:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			var step := -1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
+			zoom_target = clampf(zoom_target * pow(1.16, step * event.factor), MIN_ZOOM, MAX_ZOOM)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 		if is_pointer_released:
@@ -169,18 +186,13 @@ func _on_music_area_body_exited(body):
 	if body.is_in_group("rats"):
 		body.is_inside_music_area = false
 		
-func update_animation_parameters():
-	if(velocity == Vector3.ZERO):
-		animation_tree["parameters/conditions/is_idle"] = true
-		animation_tree["parameters/conditions/is_running"] = false
-	else:
-		animation_tree["parameters/conditions/is_idle"] = false
-		animation_tree["parameters/conditions/is_running"] = true
-
-	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
-		animation_tree["parameters/conditions/jump_pressed"] = true
-	else:
-		animation_tree["parameters/conditions/jump_pressed"] = false			
+func update_animation_parameters(sprinting: bool, delta: float):
+	var moving := not Vector2(velocity.x, velocity.z).is_zero_approx()
+	animation_tree["parameters/conditions/is_idle"] = not moving
+	animation_tree["parameters/conditions/is_running"] = moving
+	animation_tree["parameters/conditions/jump_pressed"] = Input.is_action_just_pressed("ui_accept") and is_on_floor()
+	var blend: float = animation_tree["parameters/Run/blend_position"]
+	animation_tree["parameters/Run/blend_position"] = move_toward(blend, float(sprinting), delta * 7.0)
 
 
 func _on_note_started(midi: int) -> void:

@@ -11,11 +11,14 @@ settles where it is until you play within range again. Each rat scores once.
 Open [project.godot](project.godot) in Godot 4.8 stable (standard build,
 Forward+) and press F5. Allow time for the first asset import.
 
-- Move with WASD and look around with the mouse.
-- Hold the left mouse button to play the pipe. You can walk and jump while playing.
+- Move with WASD (5 m/s). Hold Shift to run (8 m/s).
+- Look around with the mouse. Scroll up to zoom in and down to zoom out.
+- Hold the left mouse button to play the pipe. While playing you move at the
+  rats' pace (4 m/s), even if you hold Shift. You can still jump.
 - Press Space to jump.
 - Press Esc to release the pointer and left-click to resume mouse look. That click does not play the pipe.
-- You can wade through the river, but rats that touch the water drown and score.
+- You can wade through the river. Rats score on contact, then splash and sink.
+  The win screen appears after the last rat disappears.
 - Cliffs enclose the valley. If you ever fall through the world, you return to
   the starting position with your score intact.
 
@@ -45,8 +48,10 @@ The project uses Jolt Physics for reliable movement along wall corners. Restart
 Godot after switching from an older version of the project so it loads Jolt and
 the Terrain3D extension.
 
-The player uses `RiverRoad.glb`. Its import script copies the cape's lift and
-sway onto the relaxed animations. `PipePose` then raises the arms when playing.
+The player uses the idle, walking, running and jumping clips from `RiverRoad.glb`.
+`PipePose` raises the arms while playing. At runtime `scripts/cape.gd` adds a
+SoftBody3D mantle pinned to the upper spine, with a free hem and a gold-trimmed
+cloth shader. The original skinned mantle is hidden to avoid drawing two capes.
 
 ## Edit the valley
 

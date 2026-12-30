@@ -1,2 +1,3 @@
 # Godot 4+ specific ignores
 .godot/
+addons/terrain_3d/bin/~*.dll

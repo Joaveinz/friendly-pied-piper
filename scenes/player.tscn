@@ -65,24 +65,15 @@ blend_point_3/pos = Vector2(0, -1)
 animation = &"Walking"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_qu0ch"]
-animation = &"Walking"
+animation = &"Running"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_go28f"]
-animation = &"Walking"
-
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_uqhi3"]
-animation = &"Walking"
-
-[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_ud421"]
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_stride"]
 resource_local_to_scene = true
+min_space = 0.0
 blend_point_0/node = SubResource("AnimationNodeAnimation_b680p")
-blend_point_0/pos = Vector2(0, -1)
+blend_point_0/pos = 0.0
 blend_point_1/node = SubResource("AnimationNodeAnimation_qu0ch")
-blend_point_1/pos = Vector2(1, 0)
-blend_point_2/node = SubResource("AnimationNodeAnimation_go28f")
-blend_point_2/pos = Vector2(0, 1)
-blend_point_3/node = SubResource("AnimationNodeAnimation_uqhi3")
-blend_point_3/pos = Vector2(-1, 0)
+blend_point_1/pos = 1.0
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_sw68v"]
 advance_mode = 2
@@ -118,7 +109,7 @@ states/Idle/node = SubResource("AnimationNodeBlendSpace2D_a0kvv")
 states/Idle/position = Vector2(451, 136)
 states/Jump/node = SubResource("AnimationNodeBlendSpace2D_br1kq")
 states/Jump/position = Vector2(552, 52)
-states/Run/node = SubResource("AnimationNodeBlendSpace2D_ud421")
+states/Run/node = SubResource("AnimationNodeBlendSpace1D_stride")
 states/Run/position = Vector2(649, 136)
 states/Start/position = Vector2(209, 136)
 transitions = ["Start", "Idle", SubResource("AnimationNodeStateMachineTransition_sw68v"), "Idle", "Jump", SubResource("AnimationNodeStateMachineTransition_ya5g2"), "Jump", "Idle", SubResource("AnimationNodeStateMachineTransition_v3e5v"), "Idle", "Run", SubResource("AnimationNodeStateMachineTransition_jfgjf"), "Run", "Idle", SubResource("AnimationNodeStateMachineTransition_nlv0e"), "Jump", "Run", SubResource("AnimationNodeStateMachineTransition_lyx5m"), "Run", "Jump", SubResource("AnimationNodeStateMachineTransition_6s4f2")]
@@ -129,14 +120,17 @@ script = ExtResource("1_7iyiu")
 
 [node name="TwistPivot" type="Node3D" parent="."]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
 
 [node name="PitchPivot" type="Node3D" parent="TwistPivot"]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 0.984808, 0.173648, 0, -0.173648, 0.984808, 0, 0, 0)
+rotation = Vector3(-0.31, 0, 0)
 
-[node name="Camera3D" type="Camera3D" parent="TwistPivot/PitchPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
+[node name="CameraArm" type="SpringArm3D" parent="TwistPivot/PitchPivot"]
+spring_length = 4.0
+margin = 0.12
+
+[node name="Camera3D" type="Camera3D" parent="TwistPivot/PitchPivot/CameraArm"]
 
 [node name="HitBox" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.995706, 0)
@@ -153,6 +147,9 @@ transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, -2.
 
 [node name="Pete" parent="Skeleton3D" instance=ExtResource("2_piper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0410998, 0.12634, 0.00321198)
+
+[node name="Embroidered mantle" parent="Skeleton3D/Pete/Armature/Skeleton3D" index="6"]
+visible = false
 
 [node name="Boxwood pipe" parent="Skeleton3D/Pete/Armature/Skeleton3D" index="7"]
 visible = false
@@ -173,7 +170,7 @@ parameters/conditions/is_running = false
 parameters/conditions/jump_pressed = false
 parameters/Idle/blend_position = Vector2(-0.00475734, -0.964286)
 parameters/Jump/blend_position = Vector2(0, 0)
-parameters/Run/blend_position = Vector2(0, 0)
+parameters/Run/blend_position = 0.0
 
 [node name="PipeTune" type="Node" parent="."]
 script = ExtResource("14_tune")

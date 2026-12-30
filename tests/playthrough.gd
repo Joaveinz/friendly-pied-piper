@@ -63,7 +63,7 @@ func is_won() -> bool:
 func lead(rat) -> bool:
 	for i in int(RAT_LIMIT * 60):
 		await physics_frame
-		if is_won() or not is_instance_valid(rat) or rat.is_queued_for_deletion():
+		if is_won() or not is_instance_valid(rat) or not rat.is_alive:
 			return true
 		check(player.global_position.y > -3.0 and rat.global_position.y > -3.0, "Fell through the ground")
 		if failures:
@@ -102,7 +102,7 @@ func run():
 			if not nearest or flat_distance(rat.global_position, player.global_position) < flat_distance(nearest.global_position, player.global_position):
 				nearest = rat
 		if not nearest:
-			await process_frame
+			await physics_frame
 			continue
 		var rat_name: String = nearest.name
 		var from: Vector3 = nearest.global_position
@@ -116,6 +116,8 @@ func run():
 			await physics_frame
 	for action in ["play_pipe", "move_forward", "ui_accept"]:
 		Input.action_release(action)
+	if not current_scene:
+		await scene_changed
 	check(is_won() and current_scene and current_scene.name == "GameWon", "The game should be won")
 	if current_scene:
 		unload_current_scene()

@@ -44,17 +44,35 @@ func run():
 	for i in 30: await physics_frame
 	check(get_node_count_in_group("rats") == 10 and score.score == 0, "New game")
 	var playback = player.animation_tree["parameters/playback"]
-	var cape = player.get_node("Skeleton3D/Pete/Armature/Skeleton3D/Embroidered mantle")
-	var lift = cape.find_blend_shape_by_name("Lift")
+	var cape := player.get_node("Cape") as SoftBody3D
+	var hem: int = cape.get_point_count() - 1 - cape.COLLAR_CENTER
+	check(cape.is_point_pinned(0) and not cape.is_point_pinned(hem), "Cape collar pinned and hem free")
 	check(playback.get_current_node() == &"Idle", "Piper starts idle")
-	var resting_lift = cape.get_blend_shape_value(lift)
+	# Sprint on the open meadow rather than into the wall beside spawn.
+	player.global_position = Vector3(26, 3, 0)
+	for i in 45: await physics_frame
+	var resting_height: float = cape.get_point_transform(hem).y - player.global_position.y
 	Input.action_press("move_right")
 	for i in 10: await physics_frame
-	check(playback.get_current_node() == &"Run" and cape.get_blend_shape_value(lift) > resting_lift, "Walking lifts the cape")
+	check(playback.get_current_node() == &"Run" and absf(player.velocity.x - 5.0) < 0.1, "Walk normally")
+	var shift := InputEventKey.new()
+	shift.physical_keycode = KEY_SHIFT
+	shift.keycode = KEY_SHIFT
+	shift.shift_pressed = true
+	shift.pressed = true
+	Input.parse_input_event(shift)
+	for i in 40: await physics_frame
+	check(player.velocity.x > 7.9 and player.animation_tree["parameters/Run/blend_position"] == 1.0, "Shift runs at full speed")
+	check(cape.get_point_transform(hem).y - player.global_position.y > resting_height + 0.1, "Running lifts the hem")
+	shift.pressed = false
+	shift.shift_pressed = false
+	Input.parse_input_event(shift)
+	for i in 10: await physics_frame
+	check(absf(player.velocity.x - 5.0) < 0.1, "Release Shift to walk")
 	Input.action_release("move_right")
 	var facing = player.get_node("Skeleton3D").rotation.y
 	for i in 10: await physics_frame
-	check(player.position.x > spawn.x and is_equal_approx(player.get_node("Skeleton3D").rotation.y, facing), "Keep facing the direction of travel when stopping")
+	check(player.global_position.x > 32 and is_equal_approx(player.get_node("Skeleton3D").rotation.y, facing), "Keep facing the direction of travel when stopping")
 	check(not rat.is_inside_music_area, "Distant rat should ignore the player")
 	Input.action_press("ui_accept")
 	for i in 5: await physics_frame
@@ -62,6 +80,18 @@ func run():
 	check(playback.get_current_node() == &"Jump", "Piper plays the jump animation")
 	for i in 65: await physics_frame
 	check(playback.get_current_node() == &"Idle", "Landing returns the piper to idle")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	var distance: float = player.camera_arm.spring_length
+	Input.parse_input_event(wheel)
+	for i in 15: await physics_frame
+	check(player.camera_arm.spring_length < distance, "Wheel up zooms in")
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.factor = 2
+	Input.parse_input_event(wheel)
+	for i in 15: await physics_frame
+	check(player.camera_arm.spring_length > distance, "Wheel down zooms out")
 	player.position = Vector3(5, 2.5, 15)
 	rat.position = Vector3(5, rat.position.y, 8)
 	rat.pause(5)
@@ -80,6 +110,7 @@ func run():
 	rat.position = Vector3(42, -1.1, 0)
 	for i in 5: await physics_frame
 	check(score.score == 1 and get_node_count_in_group("rats") == 9, "River should score once")
+	check(is_instance_valid(rat) and not rat.is_alive and rat.has_node("Splash"), "Rat splashes before sinking")
 	player.position = Vector3(0, -10, 30)
 	for i in 5: await physics_frame
 	check(player.position.distance_to(spawn) < 0.1 and score.score == 1, "Recover from falling")
@@ -98,7 +129,9 @@ func run():
 
 	for remaining in get_nodes_in_group("rats"):
 		remaining.position = Vector3(42, -1.1, 0)
-	for i in 10: await physics_frame
+	for i in 20: await physics_frame
+	check(current_scene != null and current_scene.name == "MedievalTown1" and score.score == 10, "Show the last splash before winning")
+	for i in 100: await physics_frame
 	check(current_scene != null and current_scene.name == "GameWon", "Last rat should win")
 	if current_scene != null and current_scene.name == "GameWon":
 		current_scene.get_node("Control/ReturnToStart").pressed.emit()

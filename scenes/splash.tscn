@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/splash.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="foam"]
+albedo_color = Color(0.7, 0.93, 1, 1)
+roughness = 0.24
+
+[sub_resource type="SphereMesh" id="drop"]
+material = SubResource("foam")
+radius = 0.022
+height = 0.07
+radial_segments = 6
+rings = 3
+
+[sub_resource type="TorusMesh" id="ring"]
+material = SubResource("foam")
+inner_radius = 0.48
+outer_radius = 0.51
+rings = 36
+ring_segments = 6
+
+[node name="Splash" type="Node3D"]
+top_level = true
+script = ExtResource("1")
+
+[node name="Droplets" type="CPUParticles3D" parent="."]
+amount = 22
+one_shot = true
+lifetime = 0.65
+explosiveness = 0.87
+mesh = SubResource("drop")
+direction = Vector3(0, 1, 0)
+spread = 45.0
+initial_velocity_min = 1.7
+initial_velocity_max = 3.4
+scale_amount_min = 0.5
+scale_amount_max = 1.3
+cast_shadow = 0
+
+[node name="Ripple" type="MeshInstance3D" parent="."]
+mesh = SubResource("ring")
+cast_shadow = 0

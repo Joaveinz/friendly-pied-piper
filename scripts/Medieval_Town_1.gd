@@ -10,14 +10,13 @@ func _ready():
 
 
 func _process(_delta):
-	if not get_tree().has_group("rats"):
+	if not get_tree().has_group("rats") and not get_tree().has_group("drowning"):
 		get_tree().change_scene_to_file("res://scenes/GameWon.tscn")
 
 
 func _on_death_area_body_entered(body):
 	if body.is_in_group("rats") and body.is_alive:
-		body.is_alive = false
-		body.queue_free()
+		body.drown($DeathArea.global_position.y)
 		$UserInterface/ScoreLabel.increase_score()
 
 

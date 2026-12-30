@@ -121,7 +121,7 @@ func check_rat_reaches_river():
 	var last := rat.global_position
 	for i in 1800:
 		await physics_frame
-		if not is_instance_valid(rat) or rat.is_queued_for_deletion():
+		if not is_instance_valid(rat) or not rat.is_alive:
 			break
 		last = rat.global_position
 		var direction := agent.get_next_path_position() - last

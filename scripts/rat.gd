@@ -1,3 +1,4 @@
+class_name TownRat
 extends CharacterBody3D
 
 enum State { PAUSE, DASH, FOLLOW }
@@ -59,7 +60,7 @@ func _ready() -> void:
 
 
 func is_following() -> bool:
-	return is_inside_music_area and is_instance_valid(player) and player.is_playing
+	return is_alive and is_inside_music_area and is_instance_valid(player) and player.is_playing
 
 
 func _physics_process(delta):
@@ -257,6 +258,8 @@ func flat_distance(a: Vector3, b: Vector3) -> float:
 
 
 func _on_navigation_agent_3d_velocity_computed(safe_velocity):
+	if not is_alive:
+		return
 	var delta := get_physics_process_delta_time()
 	if state == State.PAUSE:
 		safe_velocity = Vector3.ZERO
@@ -282,3 +285,37 @@ func animate(delta: float) -> void:
 	var right := Vector3.RIGHT.rotated(Vector3.UP, root_node.rotation.y)
 	var target := tilt * Basis(right, -nose_up) * model_basis
 	model.basis = model.basis.orthonormalized().slerp(target.orthonormalized(), minf(delta * 12.0, 1.0))
+
+
+func drown(surface_y: float) -> void:
+	is_alive = false
+	remove_from_group("rats")
+	add_to_group("drowning")
+	set_physics_process(false)
+	nav_agent.set_deferred("avoidance_enabled", false)
+	$HitBox.set_deferred("disabled", true)
+	$Area3D/CollisionShape3D.set_deferred("disabled", true)
+	var entry := global_position
+	entry.y = surface_y
+	var drift := Vector3(velocity.x, 0, velocity.z).normalized() * 0.85
+	velocity = Vector3.ZERO
+	animation_player.play("Run")
+	animation_player.speed_scale = 0.85
+	var splash := preload("res://scenes/splash.tscn").instantiate()
+	add_child(splash)
+	splash.global_position = entry
+	var tween := create_tween()
+	tween.tween_method(_sink.bind(entry, drift), 0.0, 1.0, 1.5)
+	tween.tween_callback(queue_free)
+
+
+func _sink(t: float, entry: Vector3, drift: Vector3) -> void:
+	# Paddle, bob twice, then roll over as the water closes above the rat.
+	var sinking := smoothstep(0.52, 0.94, t)
+	var bob := sin(t * TAU * 3.0) * 0.065 * (1.0 - sinking)
+	global_position = entry + drift * (1.0 - (1.0 - t) ** 2)
+	global_position.y += bob - 0.06 - sinking * 0.55
+	var forward := Vector3.BACK.rotated(Vector3.UP, root_node.rotation.y)
+	var pitch := Basis(Vector3.UP.cross(forward), -0.45 + bob * 4.0)
+	model.basis = Basis(forward, sinking * 1.65) * pitch * model_basis
+	animation_player.speed_scale = 0.85 * (1.0 - sinking)
