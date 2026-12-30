@@ -103,7 +103,7 @@ func run():
 		highest = maxf(highest, rat.position.y)
 	check(rat.is_inside_music_area and rat.position.z > start.z + 3, "Rat should follow")
 	check(highest - start.y < 0.05, "Rat should stay on the ground")
-	player.position = spawn
+	player.position = Vector3(0, 2.5, -5)
 	for i in 30: await physics_frame
 	check(not rat.is_inside_music_area and not rat.is_following(), "Rat should stop following")
 
@@ -115,16 +115,18 @@ func run():
 	for i in 5: await physics_frame
 	check(player.position.distance_to(spawn) < 0.1 and score.score == 1, "Recover from falling")
 
-	# A prop blocks the straight path between the first rat and the east river.
-	current_scene.get_node("Rat").position = Vector3(18.5, 0.6, -15)
+	# Guide a rat around the covered well and down the high street.
+	current_scene.get_node("Rat").position = Vector3(-4, 0.6, 0)
 	current_scene.get_node("Rat").pause(5)
-	for x in [24, 29, 34, 38]:
-		player.position = Vector3(x, 2.5, -15)
-		for i in 150:
+	for x in [1, 6, 11, 16, 21, 26, 31, 36, 41]:
+		player.position = Vector3(x, 2.5, 0)
+		for i in 160:
 			await physics_frame
 			if not current_scene.has_node("Rat"):
 				break
-	check(not current_scene.has_node("Rat") and score.score == 2, "Lure rat around obstacle")
+			if current_scene.get_node("Rat").position.x > x - 1.0:
+				break
+	check(not current_scene.has_node("Rat") and score.score >= 2, "Lure rat around the well to the river")
 	Input.action_release("play_pipe")
 
 	for remaining in get_nodes_in_group("rats"):

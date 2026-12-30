@@ -16,7 +16,11 @@ func run():
 		ResourceSaver.save(NavigationMesh.new(), OUTPUT)
 	var level: Node3D = load(LEVEL).instantiate()
 	level.set_script(null)
-	level.process_mode = Node.PROCESS_MODE_DISABLED
+	# Only the region contributes static geometry. Avoid starting actors, cloth
+	# simulation and music or disabling the physics space needed by Terrain3D.
+	for child in level.get_children():
+		if child is not NavigationRegion3D:
+			child.free()
 	root.add_child(level)
 	await process_frame
 

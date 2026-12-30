@@ -40,6 +40,8 @@ func run():
 	level.get_node("AudioStreamPlayer").autoplay = false
 	root.add_child(level)
 	terrain = level.get_node("NavigationRegion3D/Terrain3D")
+	await physics_frame
+	check_spawns()
 	await wait(90)
 	check_ground()
 	check_rats()
@@ -55,12 +57,26 @@ func run():
 
 
 func check_ground():
-	for spot in [Vector2(0, 0), Vector2(20, 20), Vector2(-20, -20), Vector2(20, -8), Vector2(-20, 15)]:
+	for spot in [Vector2(2, 0), Vector2(20, 20), Vector2(-20, -20), Vector2(20, 0), Vector2(-20, 0)]:
 		check(absf(ground(spot.x, spot.y) - 0.5) < 0.02, "Town should be level at %s" % spot)
 	for spot in FAR_SPOTS:
 		var height := terrain.data.get_height(Vector3(spot.x, 0, spot.y))
 		check(height > 0.0 and height < HIGHEST_HILL, "Valley floor at %s" % spot)
 		check(absf(ground(spot.x, spot.y) - height) < 0.1, "Collision should match the terrain at %s" % spot)
+
+
+func check_spawns():
+	# A small overlap with a foundation can push a rat below the heightmap.
+	var query := PhysicsShapeQueryParameters3D.new()
+	var clearance := SphereShape3D.new()
+	clearance.radius = 0.45
+	query.shape = clearance
+	for rat in get_nodes_in_group("rats"):
+		query.transform.origin = rat.home + Vector3.UP * 0.4
+		query.exclude = [rat.get_rid()]
+		var hits := root.world_3d.direct_space_state.intersect_shape(query)
+		for hit in hits:
+			check(false, "%s spawns too close to %s" % [rat.name, hit.collider.get_path()])
 
 
 func check_rats():
@@ -83,15 +99,15 @@ func check_paths():
 
 
 func check_wall_corner():
-	# The capsule used to lock against the end of this stone wall, even when
-	# walking away or jumping. Reproduce the approach used by the playthrough.
+	# A glancing approach should slide along the front of the guildhall,
+	# not lock the capsule against the corner or prevent a jump.
 	var player := level.get_node("Player") as CharacterBody3D
 	var origin := player.global_transform
 	var pivot := player.get_node("TwistPivot") as Node3D
 	var facing := pivot.rotation.y
-	var corner := Vector3(-3.940747, 2.496648, -10.60233)
+	var corner := Vector3(-7.39, 2.496648, -9.949)
 	player.global_position = corner
-	pivot.rotation.y = -1.72
+	pivot.rotation.y = -1.42
 	Input.action_press("move_forward")
 	await wait(20)
 	check(player.global_position.x > corner.x + 1.0, "Slide past the stone wall toward the river")

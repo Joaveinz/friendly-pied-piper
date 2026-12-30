@@ -18,8 +18,3 @@ func _on_death_area_body_entered(body):
 	if body.is_in_group("rats") and body.is_alive:
 		body.drown($DeathArea.global_position.y)
 		$UserInterface/ScoreLabel.increase_score()
-
-
-func _on_trash_area_body_entered(body):
-	if body.is_in_group("rats"):
-		body.is_inside_trash_area = true

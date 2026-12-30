@@ -31,18 +31,15 @@ const TEXTURES := [
 ]
 
 const PATHS := [
-	[Vector2(1, -3), Vector2(8, -7.6), Vector2(15, -8.4), Vector2(24, -8), Vector2(34, -5)],
+	[Vector2.ZERO, Vector2(21, 0), Vector2(26, -0.6), Vector2(31, -3), Vector2(36, -5)],
 	[Vector2(1, -3), Vector2(2.6, 4), Vector2(3.6, 12), Vector2(6, 16.6), Vector2(12.5, 20), Vector2(24, 20.5), Vector2(33, 23)],
-	[Vector2(1, -3), Vector2(-1.8, -9), Vector2(-3.4, -17), Vector2(-3, -27), Vector2(-9, -42), Vector2(-22, -52)],
-	[Vector2(2.6, 5), Vector2(-6, 9.3), Vector2(-14, 8.4), Vector2(-26, 9.5), Vector2(-42, 4), Vector2(-55, 7)],
+	[Vector2(-15, -9), Vector2(-15, -18), Vector2(-12, -21), Vector2(-3, -27), Vector2(-9, -42), Vector2(-22, -52)],
+	[Vector2.ZERO, Vector2(-22, 0), Vector2(-27, 1), Vector2(-42, 4), Vector2(-55, 7)],
 	[Vector2(-22, -52), Vector2(-40, -38), Vector2(-48, -18), Vector2(-42, 4)],
 	[Vector2(6, 16.6), Vector2(3, 27), Vector2(-4, 42), Vector2(4, 57)],
 ]
 
-const HUTS := [
-	Rect2(7, 0.6, 6.5, 7.6), Rect2(-10.2, 10.3, 7.6, 6.5),
-	Rect2(-14.6, -5.9, 7.6, 6.4), Rect2(0.4, -18.4, 7.6, 6.4),
-]
+const MARKET := Rect2(-24, -18, 48, 36)
 
 var edge_noise := make_noise(1, 0.9)
 var crag_noise := make_noise(2, 0.06)
@@ -76,6 +73,11 @@ func run():
 		river.append(Vector2(river_x(z), z))
 	build_heights()
 	build_boundary()
+	if "--terrain-only" in OS.get_cmdline_user_args():
+		await save_terrain()
+		print("Terrain generated")
+		quit()
+		return
 	save_models()
 	await save_terrain()
 	save_river()
@@ -212,6 +214,9 @@ func save_terrain():
 	ResourceSaver.save(assets, DIR + "assets.tres")
 	assets.take_over_path(DIR + "assets.tres")
 	var terrain := Terrain3D.new()
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	terrain.set_camera(camera)
 	terrain.material = load(DIR + "material.tres")
 	terrain.assets = assets
 	root.add_child(terrain)
@@ -221,6 +226,7 @@ func save_terrain():
 	await process_frame
 	terrain.data.save_directory(DATA_DIR)
 	terrain.queue_free()
+	camera.queue_free()
 
 
 func control_at(p: Vector2, inside: PackedVector2Array) -> int:
@@ -299,10 +305,6 @@ func random_transform(p: Vector2, sink: float, scale: float) -> Transform3D:
 	return Transform3D(basis, Vector3(p.x, height_at(p) - sink, p.y))
 
 
-func in_hut(p: Vector2) -> bool:
-	return HUTS.any(func(hut): return hut.grow(0.4).has_point(p))
-
-
 func add_vegetation(terrain: Terrain3D):
 	seed(SEED)
 	var tufts: Array[Transform3D] = []
@@ -312,7 +314,7 @@ func add_vegetation(terrain: Terrain3D):
 		var lush := tint_noise.get_noise_2dv(p * 1.3) * 1.5 + 0.55
 		if randf() > lush or cliff_distance(p) > 0.5 or slope_at(p) > 0.7:
 			continue
-		if river_distance(p) < 7.0 or path_distance(p) < 1.9 or in_hut(p):
+		if river_distance(p) < 7.0 or path_distance(p) < 1.9 or MARKET.has_point(p):
 			continue
 		if town_distance(p) < 4.0 and randf() > 0.35:
 			continue

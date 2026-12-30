@@ -1,7 +1,8 @@
 # Friendly Pied Piper
 
 Lead all ten rats out of Hameln and into the river that runs along the east
-side of the valley. The dirt paths east of the town square lead to it. Rats
+side of the valley. From the covered well, follow the blue River sign past the
+striped stalls and through the pennants to the riverside trail. Rats
 scurry about on their own until you play your pipe near them. Keep playing and
 stay close as you lead them to the water. If you stop or outrun a rat, it
 settles where it is until you play within range again. Each rat scores once.
@@ -53,7 +54,20 @@ The player uses the idle, walking, running and jumping clips from `RiverRoad.glb
 SoftBody3D mantle pinned to the upper spine, with a free hem and a gold-trimmed
 cloth shader. The original skinned mantle is hidden to avoid drawing two capes.
 
-## Edit the valley
+## Edit the town and valley
+
+`assets/town/market.tscn` contains the buildings, well, stalls and props. Move
+each top-level object to move its collider with it. The square and streets are
+part of `HighStreet` in the level scene, using `assets/town/paving.gdshader`.
+
+`tools/build_market.gd` assembles the building meshes from the selected parts
+in `assets/town/modules.glb` and lays out the market. Run it only to rebuild
+the town: **it overwrites the generated meshes and market.tscn**, including
+manual placement edits. Rebake navigation after changing the layout.
+
+```sh
+godot --headless --script res://tools/build_market.gd
+```
 
 The valley is a [Terrain3D](https://github.com/TokisanGames/Terrain3D) node in
 `scenes/Medieval_Town_1.tscn`. Select it to sculpt and paint in the editor. Its
@@ -75,10 +89,17 @@ generated files in `assets/terrain`. Rebake the navigation mesh afterwards.
 godot --headless --script res://tools/generate_terrain.gd
 ```
 
-Both scripts can print renderer or physics errors in headless mode. They succeeded
-if the last lines say `Terrain generated` or `Navigation polygons`.
+Append `-- --terrain-only` to update just the terrain and its vegetation when
+changing the paths. A successful navigation bake prints `Navigation polygons`.
 
 ## Credits
+
+- [Medieval Village MegaKit Standard](https://store.godotengine.org/asset/quaternius/medieval-village-megakit/)
+  by Quaternius, [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+  Selected parts combined into `modules.glb`, with resized textures and custom
+  materials. The market also uses the original `MedievalAssets` props and huts.
+- [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08) from
+  Poly Haven, [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 The pipe model and its synthesized reed tone in `assets/piper` were generated
 for this project. The tune in `scripts/pipe_tune.gd` is original.

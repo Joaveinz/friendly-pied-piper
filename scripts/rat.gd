@@ -12,7 +12,6 @@ enum State { PAUSE, DASH, FOLLOW }
 
 ## True while the rat is close enough to hear the pipe. It follows only if the pipe is also playing.
 @export var is_inside_music_area : bool = false
-@export var is_inside_trash_area : bool = false
 @export var is_alive : bool = true
 
 const SPEED = 4.0
