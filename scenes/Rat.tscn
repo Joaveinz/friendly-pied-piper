@@ -1,57 +1,16 @@
 [gd_scene load_steps=5 format=3 uid="uid://oa1vad5os5pc"]
 
 [ext_resource type="PackedScene" uid="uid://cxk3lnnywtkwa" path="res://assets/rat_animated/scene.gltf" id="1_xqh53"]
+[ext_resource type="Script" path="res://scripts/rat.gd" id="2_rat"]
 
-[sub_resource type="GDScript" id="GDScript_gyof7"]
-script/source = "extends CharacterBody3D
-
-@onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
-@onready var root_node = $Sketchfab_Scene/Sketchfab_model/RAT_fbx/Object_2/RootNode
-@onready var player = get_parent().get_node(\"Player\")
-@onready var animation_player = $Sketchfab_Scene/AnimationPlayer
-
-@export var is_inside_music_area : bool = false
-@export var is_inside_trash_area : bool = false
-@export var is_alive : bool = true
-
-const SPEED = 4.0
-const ACCELERATION = 30.0
-const GRAVITY = 9.8
-const ANGULAR_ACCELERATION = 10
-
-func _physics_process(delta):
-	if not is_on_floor():
-		velocity.y -= GRAVITY * delta
-
-	var direction := Vector3.ZERO
-	if is_inside_music_area:
-		nav_agent.target_position = player.global_position
-		direction = nav_agent.get_next_path_position() - global_position
-		direction.y = 0
-	nav_agent.velocity = direction.normalized() * SPEED
-
-func _on_navigation_agent_3d_velocity_computed(safe_velocity):
-	var delta := get_physics_process_delta_time()
-	safe_velocity.y = velocity.y
-	velocity = velocity.move_toward(safe_velocity, ACCELERATION * delta)
-	move_and_slide()
-	if Vector2(velocity.x, velocity.z).is_zero_approx():
-		animation_player.stop()
-	else:
-		animation_player.play(\"Run\")
-		root_node.rotation.y = lerp_angle(root_node.rotation.y, atan2(velocity.x, velocity.z), delta * ANGULAR_ACCELERATION)
-
-"
-
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_dvu42"]
-radius = 0.1
-height = 0.75
+[sub_resource type="SphereShape3D" id="SphereShape3D_hitbox"]
+radius = 0.15
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_dcjr7"]
 
 [node name="Rat" type="CharacterBody3D" groups=["rats"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.412096)
-script = SubResource("GDScript_gyof7")
+script = ExtResource("2_rat")
 
 [node name="Sketchfab_Scene" parent="." instance=ExtResource("1_xqh53")]
 transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0, 0, 0)
@@ -89,8 +48,8 @@ speed_scale = 0.5
 avoidance_enabled = true
 
 [node name="HitBox" type="CollisionShape3D" parent="."]
-transform = Transform3D(1.91068e-15, 4.37114e-08, 1, 1, -4.37114e-08, 0, 4.37114e-08, 1, -4.37114e-08, 0, 0.12, 0.11)
-shape = SubResource("CapsuleShape3D_dvu42")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+shape = SubResource("SphereShape3D_hitbox")
 
 [node name="Area3D" type="Area3D" parent="." groups=["ratsCollision"]]
 

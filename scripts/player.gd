@@ -1,8 +1,27 @@
 extends CharacterBody3D
 
+signal playing_changed(is_playing: bool)
+
 const SPEED = 5.0
 const JUMP_VELOCITY = 4.5
 const ANGULAR_ACCELERATION = 10
+const RAISE_TIME = 0.3
+const LOWER_TIME = 0.4
+const MUSIC_DUCK_DB = -14.0
+
+static var hint_dismissed := false
+
+## Falling below this height returns the player to the starting position.
+@export var fall_height := -5.0
+
+## True while the tune is sounding. Rats in the music area follow only then.
+var is_playing := false
+var is_pointer_released := false
+# Seconds the button must stay up before it can start the tune.
+var play_lock := 0.01
+var level_music: AudioStreamPlayer
+var level_music_volume := 0.0
+var duck_tween: Tween
 
 # Get the gravity from the project settings to be synced with RigidBody nodes.
 var gravity = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -14,16 +33,82 @@ var pitch_input := 0.0
 @onready var pitch_pivot := get_node("%TwistPivot/PitchPivot")
 @onready var animation_tree = $Skeleton3D/Pete/AnimationTree
 @onready var spawn_position := global_position
+@onready var pipe_pose: PipePose = $Skeleton3D/Pete/Armature/Skeleton3D/PipePose
+@onready var pipe_tune = $PipeTune
+@onready var play_hint: Label = $PlayHint/Label
 
 func _ready() -> void:
 	animation_tree.active = true
+	floor_snap_length = 0.2
+	floor_constant_speed = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	pipe_tune.instrument = $Skeleton3D/Pete/Pipe
+	pipe_tune.note_started.connect(_on_note_started)
+	play_hint.visible = not hint_dismissed
+	find_level_music.call_deferred()
 	
 func _exit_tree():
+	set_playing(false)
+	if duck_tween:
+		duck_tween.kill()
+	if is_instance_valid(level_music):
+		level_music.volume_db = level_music_volume
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
+func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		play_lock = 0.2
+		set_playing(false)
+
+func _process(delta):
+	var is_pressed := Input.is_action_pressed("play_pipe")
+	if not is_pressed:
+		play_lock = maxf(play_lock - delta, 0.0)
+	var wants_to_play := is_pressed and play_lock == 0.0 and not is_pointer_released
+	pipe_pose.raise = move_toward(pipe_pose.raise, float(wants_to_play), delta / (RAISE_TIME if wants_to_play else LOWER_TIME))
+	set_playing(wants_to_play and pipe_pose.raise == 1.0)
+
+func set_playing(value: bool) -> void:
+	if value == is_playing:
+		return
+	is_playing = value
+	if is_playing:
+		pipe_tune.start()
+		dismiss_hint()
+	else:
+		pipe_tune.stop()
+	duck_level_music()
+	playing_changed.emit(is_playing)
+
+func get_feet_position() -> Vector3:
+	return $HitBox.global_position + Vector3.DOWN * $HitBox.shape.height * 0.5
+
+# Prefers a player in the "music" group, then any non-positional player beside this node.
+func find_level_music() -> void:
+	level_music = get_tree().get_first_node_in_group("music") as AudioStreamPlayer
+	if not level_music:
+		var players := get_parent().find_children("*", "AudioStreamPlayer", false, false)
+		if players:
+			level_music = players[0]
+	if level_music:
+		level_music_volume = level_music.volume_db
+
+func duck_level_music() -> void:
+	if not is_instance_valid(level_music) or not is_inside_tree():
+		return
+	if duck_tween:
+		duck_tween.kill()
+	duck_tween = create_tween()
+	var volume := level_music_volume + (MUSIC_DUCK_DB if is_playing else 0.0)
+	duck_tween.tween_property(level_music, "volume_db", volume, 0.4 if is_playing else 1.2)
+
+func dismiss_hint() -> void:
+	if play_hint.visible and not hint_dismissed:
+		create_tween().tween_property(play_hint, "modulate:a", 0.0, 0.5)
+	hint_dismissed = true
+
 func _physics_process(delta):
-	if global_position.y < -5.0:
+	if global_position.y < fall_height:
 		global_position = spawn_position
 		velocity = Vector3.ZERO
 		reset_physics_interpolation()
@@ -63,10 +148,15 @@ func _physics_process(delta):
 func _input(event):
 	if event.is_action_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		is_pointer_released = true
+		set_playing(false)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+		if is_pointer_released:
+			is_pointer_released = false
+			play_lock = 0.01
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		twist_input -= event.relative.x * mouse_sensitivity
 		pitch_input -= event.relative.y * mouse_sensitivity
@@ -91,3 +181,7 @@ func update_animation_parameters():
 		animation_tree["parameters/conditions/jump_pressed"] = true
 	else:
 		animation_tree["parameters/conditions/jump_pressed"] = false			
+
+
+func _on_note_started(midi: int) -> void:
+	pipe_pose.covered_holes = 6 - [64, 65, 67, 69, 71, 74].bsearch(midi, false)

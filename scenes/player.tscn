@@ -6,6 +6,9 @@
 [ext_resource type="Texture2D" uid="uid://bmu4ronnmoki8" path="res://assets/models/larry/Pete_Ch17_1001_Normal.png" id="9_lrrw7"]
 [ext_resource type="Texture2D" uid="uid://cbbnctbqnk5gk" path="res://assets/models/larry/Pete_Ch17_1002_Diffuse.png" id="10_typho"]
 [ext_resource type="Texture2D" uid="uid://cm7j5b7tosb8u" path="res://assets/models/larry/Pete_Ch17_1002_Normal.png" id="11_kh27a"]
+[ext_resource type="PackedScene" path="res://assets/piper/instrument.tscn" id="12_piper"]
+[ext_resource type="Script" path="res://scripts/pipe_pose.gd" id="13_pose"]
+[ext_resource type="Script" path="res://scripts/pipe_tune.gd" id="14_tune"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_y31vx"]
 radius = 0.35
@@ -7874,6 +7877,12 @@ skin = SubResource("Skin_ltu6m")
 mesh = SubResource("ArrayMesh_0wbld")
 skin = SubResource("Skin_ltu6m")
 
+[node name="PipePose" type="SkeletonModifier3D" parent="Skeleton3D/Pete/Armature/Skeleton3D" node_paths=PackedStringArray("pipe")]
+script = ExtResource("13_pose")
+pipe = NodePath("../../../Pipe")
+
+[node name="Pipe" parent="Skeleton3D/Pete" instance=ExtResource("12_piper")]
+
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Skeleton3D/Pete"]
 libraries = {
 &"": SubResource("AnimationLibrary_1gv5q")
@@ -7889,6 +7898,28 @@ parameters/conditions/jump_pressed = false
 parameters/Idle/blend_position = Vector2(-0.00475734, -0.964286)
 parameters/Jump/blend_position = Vector2(0, 0)
 parameters/Run/blend_position = Vector2(0, 0)
+
+[node name="PipeTune" type="Node" parent="."]
+script = ExtResource("14_tune")
+
+[node name="PlayHint" type="CanvasLayer" parent="."]
+
+[node name="Label" type="Label" parent="PlayHint"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -70.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 0.85)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 28
+text = "Hold left mouse to play"
+vertical_alignment = 1
 
 [connection signal="body_entered" from="MusicArea" to="." method="_on_music_area_body_entered"]
 [connection signal="body_exited" from="MusicArea" to="." method="_on_music_area_body_exited"]
