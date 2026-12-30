@@ -43,13 +43,25 @@ func run():
 	var rat = current_scene.get_node("Rat3")
 	for i in 30: await physics_frame
 	check(get_node_count_in_group("rats") == 10 and score.score == 0, "New game")
+	var playback = player.animation_tree["parameters/playback"]
+	var cape = player.get_node("Skeleton3D/Pete/Armature/Skeleton3D/Embroidered mantle")
+	var lift = cape.find_blend_shape_by_name("Lift")
+	check(playback.get_current_node() == &"Idle", "Piper starts idle")
+	var resting_lift = cape.get_blend_shape_value(lift)
 	Input.action_press("move_right")
 	for i in 10: await physics_frame
+	check(playback.get_current_node() == &"Run" and cape.get_blend_shape_value(lift) > resting_lift, "Walking lifts the cape")
 	Input.action_release("move_right")
 	var facing = player.get_node("Skeleton3D").rotation.y
 	for i in 10: await physics_frame
 	check(player.position.x > spawn.x and is_equal_approx(player.get_node("Skeleton3D").rotation.y, facing), "Keep facing the direction of travel when stopping")
 	check(not rat.is_inside_music_area, "Distant rat should ignore the player")
+	Input.action_press("ui_accept")
+	for i in 5: await physics_frame
+	Input.action_release("ui_accept")
+	check(playback.get_current_node() == &"Jump", "Piper plays the jump animation")
+	for i in 65: await physics_frame
+	check(playback.get_current_node() == &"Idle", "Landing returns the piper to idle")
 	player.position = Vector3(5, 2.5, 15)
 	var start = rat.position
 	var highest = start.y
