@@ -62,23 +62,24 @@ func run():
 	for i in 30: await physics_frame
 	check(not rat.is_inside_music_area and rat.velocity.is_zero_approx(), "Rat should stop")
 
-	rat.position = Vector3(23, 0.6, 23)
+	rat.position = Vector3(42, -1.1, 0)
 	for i in 5: await physics_frame
-	check(score.score == 1 and get_node_count_in_group("rats") == 9, "Corner should score once")
+	check(score.score == 1 and get_node_count_in_group("rats") == 9, "River should score once")
 	player.position = Vector3(0, -10, 30)
 	for i in 5: await physics_frame
 	check(player.position.distance_to(spawn) < 0.1 and score.score == 1, "Recover from falling")
 
 	# A prop blocks the straight path between the first rat and the east river.
-	player.position = Vector3(24, 2.5, -15)
-	for i in 150:
-		await physics_frame
-		if not current_scene.has_node("Rat"):
-			break
+	for x in [24, 29, 34, 38]:
+		player.position = Vector3(x, 2.5, -15)
+		for i in 150:
+			await physics_frame
+			if not current_scene.has_node("Rat"):
+				break
 	check(not current_scene.has_node("Rat") and score.score == 2, "Lure rat around obstacle")
 
 	for remaining in get_nodes_in_group("rats"):
-		remaining.position = Vector3(0, 0.6, 24)
+		remaining.position = Vector3(42, -1.1, 0)
 	for i in 10: await physics_frame
 	check(current_scene != null and current_scene.name == "GameWon", "Last rat should win")
 	if current_scene != null and current_scene.name == "GameWon":
