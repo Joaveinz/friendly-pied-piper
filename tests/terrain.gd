@@ -37,6 +37,7 @@ func ground(x: float, z: float) -> float:
 
 func run():
 	level = load("res://scenes/Medieval_Town_1.tscn").instantiate()
+	level.get_node("AudioStreamPlayer").autoplay = false
 	root.add_child(level)
 	terrain = level.get_node("NavigationRegion3D/Terrain3D")
 	await wait(90)

@@ -165,6 +165,7 @@ pipe = NodePath("../../../Pipe")
 
 [node name="AnimationTree" type="AnimationTree" parent="Skeleton3D/Pete"]
 active = false
+callback_mode_process = 0
 tree_root = SubResource("AnimationNodeStateMachine_lv2bu")
 anim_player = NodePath("../AnimationPlayer")
 parameters/conditions/is_idle = false
