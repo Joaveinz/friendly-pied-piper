@@ -43,6 +43,7 @@ func run():
 	check_ground()
 	check_rats()
 	check_paths()
+	await check_wall_corner()
 	await check_rat_reaches_river()
 	await check_wading()
 	await check_containment()
@@ -78,6 +79,32 @@ func check_paths():
 		var path := NavigationServer3D.map_get_path(map, start, RIVER_SPOT, true)
 		check(not path.is_empty() and path[0].distance_to(start) < 1.5
 			and path[-1].distance_to(RIVER_SPOT) < 1.0, "Path to the river from %s" % start)
+
+
+func check_wall_corner():
+	# The capsule used to lock against the end of this stone wall, even when
+	# walking away or jumping. Reproduce the approach used by the playthrough.
+	var player := level.get_node("Player") as CharacterBody3D
+	var origin := player.global_transform
+	var pivot := player.get_node("TwistPivot") as Node3D
+	var facing := pivot.rotation.y
+	var corner := Vector3(-3.940747, 2.496648, -10.60233)
+	player.global_position = corner
+	pivot.rotation.y = -1.72
+	Input.action_press("move_forward")
+	await wait(20)
+	check(player.global_position.x > corner.x + 1.0, "Slide past the stone wall toward the river")
+	Input.action_release("move_forward")
+	player.global_position = corner
+	player.velocity = Vector3.ZERO
+	await wait(3)
+	Input.action_press("ui_accept")
+	await wait(10)
+	check(player.global_position.y > corner.y + 0.4, "Jump at the end of the stone wall")
+	Input.action_release("ui_accept")
+	pivot.rotation.y = facing
+	player.global_transform = origin
+	player.velocity = Vector3.ZERO
 
 
 # Steers the real rat body along its own agent, so this does not depend on how rats are attracted.

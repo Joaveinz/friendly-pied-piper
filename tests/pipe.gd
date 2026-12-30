@@ -43,6 +43,7 @@ func run():
 	var player = current_scene.get_node("Player")
 	var tune = player.get_node("PipeTune")
 	var voice = player.get_node("Skeleton3D/Pete/Pipe/Voice")
+	var pipe = voice.get_parent()
 	var hint = player.get_node("PlayHint/Label")
 	var music = current_scene.get_node("AudioStreamPlayer")
 	var volume = music.volume_db
@@ -96,8 +97,11 @@ func run():
 	await wait(1)
 	check(rat.is_inside_music_area and not rat.is_following() and not voice.playing, "No following without music")
 	check(hint.visible, "Hint should show at first")
+	var carried_height: float = pipe.position.y
+	check(carried_height < 1.3, "Carry the pipe below chest height while silent")
 	Input.action_press("play_pipe")
 	await wait(1.5)
+	check(pipe.position.y > carried_height + 0.3, "Raise the pipe to the lips")
 	check(player.is_playing and rat.is_following() and voice.playing, "Following should start while in range")
 	check(rat.position.distance_to(player.get_feet_position()) < 5, "Rat should approach the piper")
 	check(music.volume_db < volume - 10, "Music should duck")
@@ -113,6 +117,7 @@ func run():
 	Input.action_release("play_pipe")
 	await wait(0.5)
 	check(not player.is_playing and not rat.is_following() and not voice.playing, "Release should stop the tune")
+	check(pipe.position.y < 1.3, "Lower the pipe after playing")
 	check(rat.home.distance_to(rat.position) < 3.5, "Rat should settle where it was left")
 	await wait(1.5)
 	check(is_equal_approx(music.volume_db, volume), "Music should return")

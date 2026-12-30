@@ -1,5 +1,14 @@
 extends Node3D
 
+@export_range(0.5, 1.0) var render_scale := 0.67
+
+
+func _ready():
+	# Project-wide downscaling would also shrink Terrain3D's tiny picking viewport.
+	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+	get_viewport().scaling_3d_scale = render_scale
+
+
 func _process(_delta):
 	if not get_tree().has_group("rats"):
 		get_tree().change_scene_to_file("res://scenes/GameWon.tscn")

@@ -38,7 +38,15 @@ The pipe test covers the pipe, its tune and the idle rats. The playthrough test 
 the whole game with the real controls.
 
 The 3D view renders at 67% and is upscaled with FSR to keep integrated GPUs smooth.
-Raise `rendering/scaling_3d/scale` in the project settings for a sharper image.
+Raise **Render Scale** on the town scene's root for a sharper image. Scaling only
+the game viewport keeps Terrain3D's picking viewport at its native resolution.
+
+The project uses Jolt Physics for reliable movement along wall corners. Restart
+Godot after switching from an older version of the project so it loads Jolt and
+the Terrain3D extension.
+
+The player uses `RiverRoad.glb`. Its import script copies the cape's lift and
+sway onto the relaxed animations. `PipePose` then raises the arms when playing.
 
 ## Edit the valley
 
