@@ -1,0 +1,94 @@
+extends SceneTree
+
+var failures := 0
+
+
+func _initialize():
+	create_timer(30).timeout.connect(func(): quit(1))
+	run.call_deferred()
+
+
+func check(condition: bool, message: String):
+	if not condition:
+		failures += 1
+		push_error(message)
+
+
+func run():
+	change_scene_to_file("res://scenes/main.tscn")
+	await scene_changed
+	current_scene.get_node("Options").pressed.emit()
+	await scene_changed
+	var volume = current_scene.get_node("Volume")
+	check(volume.value == 100, "Volume should start at full scale")
+	volume.value = 50
+	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(0)), 0.5), "Half volume")
+	volume.value = 0
+	check(AudioServer.is_bus_mute(0), "Zero should mute the sound")
+	volume.value = 25
+	check(not AudioServer.is_bus_mute(0), "Raising the volume should unmute")
+	current_scene.get_node("Back").pressed.emit()
+	await scene_changed
+	current_scene.get_node("Options").pressed.emit()
+	await scene_changed
+	check(current_scene.get_node("Volume").value == 25, "Reopening options should retain volume")
+	current_scene.get_node("Back").pressed.emit()
+	await scene_changed
+	current_scene.get_node("Play").pressed.emit()
+	await scene_changed
+
+	var player = current_scene.get_node("Player")
+	var spawn = player.position
+	var score = current_scene.get_node("UserInterface/ScoreLabel")
+	var rat = current_scene.get_node("Rat3")
+	for i in 30: await physics_frame
+	check(get_node_count_in_group("rats") == 10 and score.score == 0, "New game")
+	Input.action_press("move_right")
+	for i in 10: await physics_frame
+	Input.action_release("move_right")
+	var facing = player.get_node("Skeleton3D").rotation.y
+	for i in 10: await physics_frame
+	check(player.position.x > spawn.x and is_equal_approx(player.get_node("Skeleton3D").rotation.y, facing), "Keep facing the direction of travel when stopping")
+	check(not rat.is_inside_music_area, "Distant rat should ignore the player")
+	player.position = Vector3(5, 2.5, 15)
+	var start = rat.position
+	var highest = start.y
+	for i in 60:
+		await physics_frame
+		highest = maxf(highest, rat.position.y)
+	check(rat.is_inside_music_area and rat.position.z > start.z + 3, "Rat should follow")
+	check(highest - start.y < 0.05, "Rat should stay on the ground")
+	player.position = spawn
+	for i in 30: await physics_frame
+	check(not rat.is_inside_music_area and rat.velocity.is_zero_approx(), "Rat should stop")
+
+	rat.position = Vector3(23, 0.6, 23)
+	for i in 5: await physics_frame
+	check(score.score == 1 and get_node_count_in_group("rats") == 9, "Corner should score once")
+	player.position = Vector3(0, -10, 30)
+	for i in 5: await physics_frame
+	check(player.position.distance_to(spawn) < 0.1 and score.score == 1, "Recover from falling")
+
+	# A prop blocks the straight path between the first rat and the east river.
+	player.position = Vector3(24, 2.5, -15)
+	for i in 150:
+		await physics_frame
+		if not current_scene.has_node("Rat"):
+			break
+	check(not current_scene.has_node("Rat") and score.score == 2, "Lure rat around obstacle")
+
+	for remaining in get_nodes_in_group("rats"):
+		remaining.position = Vector3(0, 0.6, 24)
+	for i in 10: await physics_frame
+	check(current_scene != null and current_scene.name == "GameWon", "Last rat should win")
+	if current_scene != null and current_scene.name == "GameWon":
+		current_scene.get_node("Control/ReturnToStart").pressed.emit()
+		await scene_changed
+		current_scene.get_node("Play").pressed.emit()
+		await scene_changed
+		check(current_scene.get_node("UserInterface/ScoreLabel").score == 0, "Replay resets score")
+		check(get_node_count_in_group("rats") == 10, "Replay restores rats")
+	unload_current_scene()
+	await create_timer(0.2).timeout
+	print("Gameplay failures: ", failures)
+	quit(1 if failures else 0)

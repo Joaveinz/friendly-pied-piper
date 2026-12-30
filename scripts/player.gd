@@ -13,19 +13,28 @@ var pitch_input := 0.0
 @onready var twist_pivot := get_node("%TwistPivot")
 @onready var pitch_pivot := get_node("%TwistPivot/PitchPivot")
 @onready var animation_tree = $Skeleton3D/Pete/AnimationTree
+@onready var spawn_position := global_position
 
 func _ready() -> void:
 	animation_tree.active = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	
+func _exit_tree():
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
 func _physics_process(delta):
+	if global_position.y < -5.0:
+		global_position = spawn_position
+		velocity = Vector3.ZERO
+		reset_physics_interpolation()
+		return
+
 	# Add the gravity.
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
 	# Handle jump.
 	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
-		#animation_tree.
 		velocity.y = JUMP_VELOCITY
 
 	# Get the input direction and handle the movement/deceleration.
@@ -34,13 +43,12 @@ func _physics_process(delta):
 	var direction = (twist_pivot.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	if direction:
 		velocity.x = direction.x * SPEED
-		velocity.z = direction.z * SPEED      
+		velocity.z = direction.z * SPEED
+		$Skeleton3D.rotation.y = lerp_angle($Skeleton3D.rotation.y, atan2(velocity.x, velocity.z), delta * ANGULAR_ACCELERATION)
 	else:
 		velocity.x = move_toward(velocity.x, 0, SPEED)
 		velocity.z = move_toward(velocity.z, 0, SPEED)
-	
-	$Skeleton3D.rotation.y = lerp_angle($Skeleton3D.rotation.y, atan2(velocity.x,velocity.z), delta * ANGULAR_ACCELERATION)
-		
+
 	twist_pivot.rotate_y(twist_input)
 	pitch_pivot.rotate_x(pitch_input)
 	pitch_pivot.rotation.x = clamp(pitch_pivot.rotation.x,
@@ -53,21 +61,22 @@ func _physics_process(delta):
 	move_and_slide()	
 	
 func _input(event):
-	if Input.is_action_just_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-			twist_input = - event.relative.x * mouse_sensitivity
-			pitch_input = - event.relative.y * mouse_sensitivity
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		twist_input -= event.relative.x * mouse_sensitivity
+		pitch_input -= event.relative.y * mouse_sensitivity
 
 func _on_music_area_body_entered(body):
-	if body.name.contains("Rat"):
+	if body.is_in_group("rats"):
 		body.is_inside_music_area = true
 
 func _on_music_area_body_exited(body):
-	if body.name.contains("Rat"):
+	if body.is_in_group("rats"):
 		body.is_inside_music_area = false
 		
 func update_animation_parameters():

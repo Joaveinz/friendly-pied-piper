@@ -14,36 +14,32 @@ script/source = "extends CharacterBody3D
 @export var is_inside_trash_area : bool = false
 @export var is_alive : bool = true
 
-signal dead
-
-const SPEED = 2.0
+const SPEED = 4.0
+const ACCELERATION = 30.0
 const GRAVITY = 9.8
 const ANGULAR_ACCELERATION = 10
 
-func _process(delta):
+func _physics_process(delta):
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
-	if !velocity.is_zero_approx():
-		animation_player.play(\"Run\")
-	else:
-		#TODO: replace with idle animation?
-		animation_player.stop()
 
+	var direction := Vector3.ZERO
 	if is_inside_music_area:
-		nav_agent.target_position = player.global_transform.origin
-		var next_location = nav_agent.get_next_path_position()
-		var current_location = global_transform.origin
-		var new_velocity = (next_location - current_location).normalized() * SPEED
-		nav_agent.set_velocity(new_velocity)
-		root_node.rotation.y = lerp_angle(root_node.rotation.y, atan2(velocity.x,velocity.z), delta * ANGULAR_ACCELERATION)
-	else:
-		nav_agent.set_velocity(Vector3(0,0,0))	
-	
-	move_and_slide()
-	
+		nav_agent.target_position = player.global_position
+		direction = nav_agent.get_next_path_position() - global_position
+		direction.y = 0
+	nav_agent.velocity = direction.normalized() * SPEED
+
 func _on_navigation_agent_3d_velocity_computed(safe_velocity):
-	velocity = velocity.move_toward(safe_velocity, .25)
+	var delta := get_physics_process_delta_time()
+	safe_velocity.y = velocity.y
+	velocity = velocity.move_toward(safe_velocity, ACCELERATION * delta)
 	move_and_slide()
+	if Vector2(velocity.x, velocity.z).is_zero_approx():
+		animation_player.stop()
+	else:
+		animation_player.play(\"Run\")
+		root_node.rotation.y = lerp_angle(root_node.rotation.y, atan2(velocity.x, velocity.z), delta * ANGULAR_ACCELERATION)
 
 "
 
