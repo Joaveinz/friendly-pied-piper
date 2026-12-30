@@ -1,0 +1,90 @@
+[gd_resource type="Terrain3DAssets" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/terrain/models/grass_tuft.tscn" id="1_x7urn"]
+[ext_resource type="PackedScene" path="res://assets/terrain/models/pine.tscn" id="2_c2d8i"]
+[ext_resource type="Texture2D" path="res://assets/terrain/textures/rock030_alb_ht.png" id="3_layfy"]
+[ext_resource type="Texture2D" path="res://assets/terrain/textures/rock030_nrm_rgh.png" id="4_782rv"]
+[ext_resource type="Texture2D" path="res://assets/terrain/textures/grass004_alb_ht.png" id="5_hp22a"]
+[ext_resource type="Texture2D" path="res://assets/terrain/textures/grass004_nrm_rgh.png" id="6_lknmh"]
+[ext_resource type="Texture2D" path="res://assets/terrain/textures/ground037_alb_ht.png" id="7_10ego"]
+[ext_resource type="Texture2D" path="res://assets/terrain/textures/ground037_nrm_rgh.png" id="8_4g524"]
+[ext_resource type="Texture2D" path="res://assets/terrain/textures/grass_path_2_alb_ht.png" id="9_g8lyn"]
+[ext_resource type="Texture2D" path="res://assets/terrain/textures/grass_path_2_nrm_rgh.png" id="10_6568w"]
+[ext_resource type="Texture2D" path="res://assets/terrain/textures/ganges_river_pebbles_alb_ht.png" id="11_3jep8"]
+[ext_resource type="Texture2D" path="res://assets/terrain/textures/ganges_river_pebbles_nrm_rgh.png" id="12_ykm3h"]
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_lsbk5"]
+name = "Grass tuft"
+scene_file = ExtResource("1_x7urn")
+density = 10.0
+cast_shadows = 0
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 55.0
+fade_margin = 8.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_5vs07"]
+name = "Pine"
+id = 1
+scene_file = ExtResource("2_c2d8i")
+density = 0.046772115
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 420.0
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_35y1l"]
+name = "Cliff"
+albedo_color = Color(1.75, 1.72, 1.66, 1)
+albedo_texture = ExtResource("3_layfy")
+normal_texture = ExtResource("4_782rv")
+normal_depth = 1.2
+ao_strength = 0.8
+uv_scale = 0.09
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_t8gka"]
+name = "Grass"
+id = 1
+albedo_color = Color(0.92, 0.98, 0.78, 1)
+albedo_texture = ExtResource("5_hp22a")
+normal_texture = ExtResource("6_lknmh")
+normal_depth = 1.2
+ao_strength = 0.8
+uv_scale = 0.22
+detiling_rotation = 0.12
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_jkx0k"]
+name = "Meadow"
+id = 2
+albedo_color = Color(0.78, 0.86, 0.66, 1)
+albedo_texture = ExtResource("7_10ego")
+normal_texture = ExtResource("8_4g524")
+normal_depth = 1.2
+ao_strength = 0.8
+uv_scale = 0.16
+detiling_rotation = 0.12
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_e42qw"]
+name = "Path"
+id = 3
+albedo_color = Color(0.95, 0.88, 0.78, 1)
+albedo_texture = ExtResource("9_g8lyn")
+normal_texture = ExtResource("10_6568w")
+normal_depth = 1.2
+ao_strength = 0.8
+uv_scale = 0.2
+detiling_rotation = 0.12
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_khnvy"]
+name = "Pebbles"
+id = 4
+albedo_color = Color(0.9, 0.9, 0.88, 1)
+albedo_texture = ExtResource("11_3jep8")
+normal_texture = ExtResource("12_ykm3h")
+normal_depth = 1.2
+ao_strength = 0.8
+uv_scale = 0.25
+detiling_rotation = 0.12
+
+[resource]
+mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_lsbk5"), SubResource("Terrain3DMeshAsset_5vs07")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_35y1l"), SubResource("Terrain3DTextureAsset_t8gka"), SubResource("Terrain3DTextureAsset_jkx0k"), SubResource("Terrain3DTextureAsset_e42qw"), SubResource("Terrain3DTextureAsset_khnvy")])

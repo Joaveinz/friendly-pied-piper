@@ -1,0 +1,13 @@
+[gd_resource type="Terrain3DMaterial" format=3]
+
+[resource]
+_shader_parameters = {
+&"auto_base_texture": 0,
+&"auto_height_reduction": 0.05,
+&"auto_overlay_texture": 1,
+&"auto_slope": 0.6,
+&"blend_sharpness": 0.75
+}
+world_background = 0
+auto_shader_enabled = true
+projection_enabled = true
