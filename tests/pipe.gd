@@ -72,7 +72,8 @@ func run():
 			travelled[rat] = maxf(travelled[rat], rat.position.distance_to(starts[rat]))
 		if active == rats.size():
 			synchronised += 1
-	check(score.score == 0 and get_node_count_in_group("rats") == 10, "Idle rats should never score")
+	check(score.score == 0 and get_node_count_in_group("rats") == 12 and get_node_count_in_group("nests") == 8,
+		"Idle rats should never score or open nests")
 	for rat in starts:
 		var share: float = moving[rat] / (IDLE_SECONDS * 60.0)
 		check(share > 0.1 and share < 0.9, "Rat should dash and pause: %.2f" % share)

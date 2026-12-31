@@ -45,7 +45,8 @@ func run():
 	check(is_equal_approx(current_scene.integrated_scale(Vector2i(3840, 2160)), 0.5), "Keep at least half resolution at 4K")
 	var rat = current_scene.get_node("Rat3")
 	for i in 30: await physics_frame
-	check(get_node_count_in_group("rats") == 10 and score.score == 0, "New game")
+	check(get_node_count_in_group("rats") == 12 and get_node_count_in_group("nests") == 8 and score.score == 0, "New game")
+	check(score.text == "Rats: 0 / 20", "Show the whole task, including nests")
 	var playback = player.animation_tree["parameters/playback"]
 	var cape := player.get_node("Cape") as SoftBody3D
 	var hem: int = cape.get_point_count() - 1 - cape.COLLAR_CENTER
@@ -115,7 +116,7 @@ func run():
 
 	rat.position = Vector3(42, -1.1, 0)
 	for i in 5: await physics_frame
-	check(score.score == 1 and get_node_count_in_group("rats") == 9, "River should score once")
+	check(score.score == 1 and get_node_count_in_group("rats") == 11, "River should score once")
 	check(is_instance_valid(rat) and not rat.is_alive and rat.has_node("Splash"), "Rat splashes before sinking")
 	player.position = Vector3(0, -10, 30)
 	for i in 5: await physics_frame
@@ -139,10 +140,26 @@ func run():
 	check(not current_scene.has_node("Rat") and score.score >= 2, "Lure rat around the well to the river")
 	Input.action_release("play_pipe")
 
-	for remaining in get_nodes_in_group("rats"):
-		remaining.position = Vector3(42, -1.1, 0)
+	# Other rats can join the trip around the well. Start with the full
+	# initial group to check exactly which nests a single sweep uncovers.
+	change_scene_to_file("res://scenes/Medieval_Town_1.tscn")
+	await scene_changed
+	score = current_scene.get_node("UserInterface/ScoreLabel")
+	for i in 10: await physics_frame
+	for wave in [12, 17, 19]:
+		for remaining in get_nodes_in_group("rats"):
+			remaining.position = Vector3(42, -1.1, 0)
+		for i in 15: await physics_frame
+		check(score.score == wave and get_node_count_in_group("nests") + get_node_count_in_group("rats") == 20 - wave,
+			"Expected %d after grouped deliveries, got %d" % [wave, score.score])
+	var last = current_scene.get_node("Rat20")
+	check(last.is_in_group("rats") and last.is_in_group("market") and last.visible and last.position.length() < 4.0,
+		"Last rat emerges in the square at nineteen")
+	for i in 100: await physics_frame
+	check(current_scene.name == "MedievalTown1" and score.text == "Rats: 19 / 20", "Wait for the last rat")
+	last.position = Vector3(42, -1.1, 0)
 	for i in 20: await physics_frame
-	check(current_scene != null and current_scene.name == "MedievalTown1" and score.score == 10, "Show the last splash before winning")
+	check(current_scene != null and current_scene.name == "MedievalTown1" and score.score == 20, "Show the last splash before winning")
 	for i in 100: await physics_frame
 	check(current_scene != null and current_scene.name == "GameWon", "Last rat should win")
 	if current_scene != null and current_scene.name == "GameWon":
@@ -151,7 +168,7 @@ func run():
 		current_scene.get_node("Play").pressed.emit()
 		await scene_changed
 		check(current_scene.get_node("UserInterface/ScoreLabel").score == 0, "Replay resets score")
-		check(get_node_count_in_group("rats") == 10, "Replay restores rats")
+		check(get_node_count_in_group("rats") == 12 and get_node_count_in_group("nests") == 8, "Replay restores rats and nests")
 	unload_current_scene()
 	await create_timer(0.2).timeout
 	OS.delay_msec(300) # The audio thread releases the level music in real time.

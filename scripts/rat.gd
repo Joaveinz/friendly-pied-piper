@@ -1,7 +1,22 @@
 class_name TownRat
 extends CharacterBody3D
 
-enum State { PAUSE, DASH, FOLLOW, PASSAGE, ALERT, FLEE, HIDE, PEEK, LISTEN, APPROACH }
+enum State { PAUSE, DASH, FOLLOW, PASSAGE, ALERT, FLEE, HIDE, PEEK, LISTEN, APPROACH, FORAGE }
+enum Personality { COMMON, TIMID, GREEDY, STUBBORN, BLACK }
+
+const CHARM_TIMES := {
+	Personality.COMMON: 1.5,
+	Personality.TIMID: 3.0,
+	Personality.GREEDY: 2.0,
+	Personality.STUBBORN: 5.0,
+	Personality.BLACK: 6.0,
+}
+const COATS := {
+	Personality.TIMID: Color("e0efff"),
+	Personality.GREEDY: Color("ffcf92"),
+	Personality.STUBBORN: Color("c19586"),
+	Personality.BLACK: Color("585464"),
+}
 
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
 @onready var usual_radius := nav_agent.radius
@@ -16,6 +31,11 @@ enum State { PAUSE, DASH, FOLLOW, PASSAGE, ALERT, FLEE, HIDE, PEEK, LISTEN, APPR
 @export var is_alive : bool = true
 ## Seconds to wait before wandering. Zero uses the usual random pause.
 @export var initial_pause := 0.0
+## Number of deliveries before the rat leaves its nest. Zero starts in town.
+@export var emerge_at := 0
+@export var personality := Personality.COMMON
+## Zero uses the personality's normal charm time.
+@export_range(0, 12, 0.1, "or_greater", "suffix:s") var charm_time_override := 0.0
 
 const SPEED = 4.0
 const ACCELERATION = 30.0
@@ -30,7 +50,6 @@ const MAX_FALL_TIME = 3.0
 const ALERT_DISTANCE = 4.0
 const SCARE_DISTANCE = 3.0
 const QUIET_TIME = 1.5
-const CHARM_TIME = 1.5
 const CURIOSITY = 0.3
 const APPROACH_SPEED = 1.5
 const CORNER_GRACE = 1.1
@@ -58,9 +77,15 @@ var sniff := 0.0
 var river_shape := BoxShape3D.new()
 var player_falling := false
 var shelter: Marker3D
+var diversion_cooldown := 0.0
 
 
 func _ready() -> void:
+	if personality != Personality.COMMON:
+		var fur := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var coat := fur.get_active_material(0).duplicate() as StandardMaterial3D
+		coat.albedo_color = COATS[personality]
+		fur.material_override = coat
 	floor_snap_length = 0.2
 	floor_max_angle = deg_to_rad(60)
 	floor_constant_speed = true
@@ -77,10 +102,34 @@ func _ready() -> void:
 	root_node.rotation.y = facing
 	# Tall enough to notice water below a high bank.
 	river_shape.size = Vector3(RIVER_CLEARANCE * 2, 40, RIVER_CLEARANCE * 2)
+	if emerge_at > 0:
+		remove_from_group("rats")
+		add_to_group("nests")
+		hide()
+		process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func emerge() -> void:
+	remove_from_group("nests")
+	add_to_group("rats")
+	process_mode = Node.PROCESS_MODE_INHERIT
+	show()
+	pause(initial_pause if initial_pause > 0.0 else 2.0)
 
 
 func is_following() -> bool:
 	return is_alive and (hears_pipe or corner_time > 0.0) and enchantment >= 1.0 and not is_frightened()
+
+
+# Called for an audible rival phrase. A fully charmed stubborn rat stays loyal
+# until ordinary silence or separation has begun to erode its trust.
+func apply_competing_song(loss: float) -> bool:
+	if not is_alive or loss <= 0.0 or enchantment <= 0.0:
+		return false
+	if personality == Personality.STUBBORN and enchantment >= 1.0:
+		return false
+	enchantment = maxf(0.0, enchantment - loss)
+	return true
 
 
 func has_sound_path(feet: Vector3) -> bool:
@@ -128,12 +177,20 @@ func listen(delta: float) -> void:
 	if state == State.FLEE:
 		return
 	var distance := flat_distance(global_position, player.global_position)
+	if state == State.FORAGE:
+		if distance > 2.0:
+			return
+		pause(0.0)
+	elif personality == Personality.GREEDY and enchantment < 1.0 and distance > 2.0:
+		if state != State.PASSAGE and not is_frightened() and diversion_cooldown <= 0.0 and seek_food():
+			return
+	var charm_time: float = charm_time_override if charm_time_override > 0.0 else CHARM_TIMES[personality]
 	if distance > 5.0:
 		# Curiosity draws the rat closer, but can't earn full trust at a distance.
 		if enchantment < CURIOSITY:
-			enchantment = minf(CURIOSITY, enchantment + delta * 0.5 / CHARM_TIME)
+			enchantment = minf(CURIOSITY, enchantment + delta * 0.5 / charm_time)
 	else:
-		enchantment = minf(1.0, enchantment + delta * (2.0 if distance <= 2.0 else 1.0) / CHARM_TIME)
+		enchantment = minf(1.0, enchantment + delta * (2.0 if distance <= 2.0 else 1.0) / charm_time)
 	if state == State.HIDE and enchantment >= CURIOSITY:
 		state_time = 0.0
 	if is_following():
@@ -157,6 +214,9 @@ func _physics_process(delta):
 			pause(1.0)
 
 	state_time -= delta
+	diversion_cooldown -= delta
+	if state == State.FORAGE and state_time <= 0.0:
+		pause(random_rest())
 	var landed: bool = player_falling and is_instance_valid(player) and player.is_on_floor()
 	player_falling = is_instance_valid(player) and player.velocity.y < -2.5
 	listen(delta)
@@ -169,7 +229,7 @@ func _physics_process(delta):
 		return
 	if is_following():
 		follow(State.FOLLOW)
-	elif hears_pipe and not is_frightened():
+	elif hears_pipe and not is_frightened() and state != State.FORAGE:
 		if enchantment >= CURIOSITY:
 			follow(State.APPROACH)
 		else:
@@ -209,23 +269,30 @@ func follow(next_state: State) -> void:
 		state_time = 0.0
 	if state_time <= 0.0:
 		var entry := nearby_passage()
-		if entry:
-			var exit_spot := entry.get_node(entry.get_meta("other_end"))
-			var outside: Vector3 = exit_spot.get_node("Entrance").global_position
-			var route := path_to_shelter(entry)
-			if not route.is_empty():
-				route.append(exit_spot.global_position)
-				route.append(outside)
-				set_path(route)
-				state = State.PASSAGE
-				state_time = path_length(route) / SPEED + 2.0
-				return
+		if entry and take_passage(entry):
+			return
 		state_time = REPATH_TIME * randf_range(0.8, 1.2)
 		var target: Vector3 = player.trail_target(self) if state == State.FOLLOW else player.get_feet_position()
 		set_path(find_path(target))
 		# The mesh can end at the bank. Finish the last stretch into the water.
 		if state == State.FOLLOW and hears_pipe and is_near_river(target):
 			path.append(target)
+
+
+func take_passage(entry: Marker3D, escaping := false) -> bool:
+	var route := path_to_shelter(entry)
+	if route.is_empty():
+		return false
+	var exit_spot := entry.get_node(entry.get_meta("other_end"))
+	route.append(exit_spot.global_position)
+	route.append(exit_spot.get_node("Entrance").global_position)
+	var length := path_length(route)
+	if escaping and (length > 18.0 or river_exposure(route) > 0.0):
+		return false
+	set_path(route)
+	state = State.PASSAGE
+	state_time = length / SPEED + 2.0
+	return true
 
 
 func path_to_shelter(spot: Marker3D) -> PackedVector3Array:
@@ -256,7 +323,16 @@ func react_to_player(landed: bool) -> void:
 		return
 	if is_near_river(global_position):
 		return
-	if (landed or speed > player.SPEED + 0.5) and distance < SCARE_DISTANCE and flee_to_shelter():
+	if personality == Personality.BLACK and diversion_cooldown <= 0.0:
+		# Retry blocked routes sparingly and give the Piper time to reach the exit.
+		diversion_cooldown = 0.5
+		for entry in get_tree().get_nodes_in_group("rat_passages"):
+			if flat_distance(global_position, entry.global_position) < 11.0 and take_passage(entry, true):
+				diversion_cooldown = 15.0
+				return
+	var timid := personality == Personality.TIMID
+	var startled: bool = landed or speed > player.SPEED + 0.5 or timid
+	if startled and distance < (ALERT_DISTANCE if timid else SCARE_DISTANCE) and flee_to_shelter():
 		return
 	if state != State.ALERT:
 		state = State.ALERT
@@ -294,6 +370,35 @@ func flee_to_shelter() -> bool:
 	return true
 
 
+func seek_food() -> bool:
+	# The produce stalls have fruit above their openings. Loose food can
+	# provide its own walkable marker in the rat_food group.
+	var food := get_tree().get_nodes_in_group("rat_food")
+	for spot in get_tree().get_nodes_in_group("rat_shelters"):
+		if spot.get_parent().name in ["Orchard", "Greengrocer", "Harvest"]:
+			food.append(spot.get_node("Entrance"))
+	var shortest := 5.0
+	var best := PackedVector3Array()
+	for target in food:
+		if flat_distance(global_position, target.global_position) >= shortest:
+			continue
+		var route := find_path(target.global_position)
+		if route.is_empty() or flat_distance(route[-1], target.global_position) > WAYPOINT_DISTANCE:
+			continue
+		var length := path_length(route)
+		if length < shortest and river_exposure(route) == 0.0:
+			best = route
+			shortest = length
+	if best.is_empty():
+		diversion_cooldown = 0.5
+		return false
+	set_path(best)
+	state = State.FORAGE
+	state_time = shortest / SPEED + 1.5
+	diversion_cooldown = 10.0
+	return true
+
+
 func scurry(delta: float, landed: bool) -> void:
 	river_check_time -= delta
 	if river_check_time <= 0.0:
@@ -313,6 +418,8 @@ func scurry(delta: float, landed: bool) -> void:
 
 	if state not in [State.FLEE, State.PEEK] and not hears_pipe:
 		react_to_player(landed)
+	if state in [State.PASSAGE, State.FORAGE]:
+		return
 	if state == State.ALERT:
 		if state_time <= 0.0:
 			pause(random_rest())
@@ -356,6 +463,8 @@ func scurry(delta: float, landed: bool) -> void:
 		facing += randf_range(-1.1, 1.1)
 		sniff = randf_range(0.1, 0.35) if randf() < 0.5 else 0.0
 	if state_time <= 0.0:
+		if personality == Personality.GREEDY and enchantment < 1.0 and diversion_cooldown <= 0.0 and seek_food():
+			return
 		if dashes_left <= 0:
 			dashes_left = randi_range(1, 4)
 		start_dash()

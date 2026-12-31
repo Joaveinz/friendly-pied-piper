@@ -2,6 +2,7 @@ extends Node3D
 
 @export_range(0.5, 1.0) var render_scale := 0.67
 const INTEGRATED_TARGET := Vector2(1600, 900)
+@onready var counter = $UserInterface/ScoreLabel
 
 
 func _ready():
@@ -29,11 +30,15 @@ func integrated_scale(window_size: Vector2i) -> float:
 
 
 func _process(_delta):
-	if not get_tree().has_group("rats") and not get_tree().has_group("drowning"):
+	if counter.score == counter.TOTAL and not get_tree().has_group("drowning"):
 		get_tree().change_scene_to_file("res://scenes/GameWon.tscn")
 
 
 func _on_death_area_body_entered(body):
 	if body.is_in_group("rats") and body.is_alive:
 		body.drown($DeathArea.global_position.y)
-		$UserInterface/ScoreLabel.increase_score()
+		counter.increase_score()
+		for rat in get_tree().get_nodes_in_group("nests"):
+			if rat.emerge_at == counter.score:
+				# Re-enable collisions outside the river's physics callback.
+				rat.emerge.call_deferred()

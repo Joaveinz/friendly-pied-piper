@@ -1,11 +1,20 @@
 # Friendly Pied Piper
 
-Lead all ten rats out of Hameln and into the river that runs along the east
+Lead all twenty rats out of Hameln and into the river that runs along the east
 side of the valley. From the covered well, follow the blue River sign past the
 striped stalls and through the pennants to the riverside trail. For a more
 sheltered route, turn south past the bench into the courtyard behind the
 bakery. Follow the washing line to the second River sign and wind through the
 alley, or take the gap beside the bakery back to the square.
+
+The other two river routes run past the dyers' cloth north of the tower
+and past the riverside hoist east of the bakery. West of the market, the
+lane by the old well loops back through the inn yard.
+
+Twelve rats roam at first. As you make deliveries, eight more emerge from
+nests. Look for gnawed apples and muddy tracks. Search Market Square (4),
+the Residential Quarter (5), the Craftsmen's Quarter (4), the Old Quarter (4)
+and Riverside (3). At 19, return to the square for the last rat.
 
 Walk up to a rat and it will look up. Sprinting or landing beside it can
 send it into hiding. Stand still and give it time to peek out before you
@@ -20,6 +29,14 @@ around. Rats finish crossing even if you stop playing midway.
 Play within eight metres to get a rat's attention. Watch for a raised nose,
 then a tentative approach. A rat needs to come within five metres to start
 following. It trusts the tune twice as quickly within two metres.
+
+| Rat | Time to charm at 2–5 m | How to approach |
+| --- | --- | --- |
+| Common | 1.5 s | Play steadily while it approaches. |
+| Timid | 3 s | Stop short and let it come to you. |
+| Greedy | 2 s | Play within two metres to interrupt a meal. |
+| Stubborn | 5 s | Stay close and let it hear the whole phrase. |
+| Black | 6 s | Check both ends of nearby passages. |
 
 Rats follow your footsteps. A long line needs more room to turn, so pause
 after a corner and let the last few catch up. Lead them into the water until
@@ -38,6 +55,8 @@ Forward+) and press F5. Allow time for the first asset import.
 
 - Move with WASD (5 m/s). Hold Shift to run (8 m/s).
 - Look around with the mouse. Scroll up to zoom in and down to zoom out.
+- Lower the pipe and hold the right mouse button to listen. Turn toward
+  the scratching. The caption gives its direction relative to the camera.
 - Hold the left mouse button to play the pipe. While playing you move at the
   rats' pace (4 m/s), even if you hold Shift. You can still jump.
 - Press Space to jump.
@@ -61,6 +80,9 @@ godot --headless --fixed-fps 60 --script res://tests/shelters.gd
 godot --headless --fixed-fps 60 --script res://tests/wary_rats.gd
 godot --headless --fixed-fps 60 --script res://tests/enchantment.gd
 godot --headless --fixed-fps 60 --script res://tests/breath.gd
+godot --headless --fixed-fps 60 --script res://tests/personalities.gd
+godot --headless --fixed-fps 60 --script res://tests/districts.gd
+godot --headless --fixed-fps 60 --script res://tests/clues.gd
 godot --headless --fixed-fps 60 --script res://tests/playthrough.gd
 ```
 
@@ -68,13 +90,15 @@ The gameplay test runs the menu, volume controls, rat following, river scoring,
 fall recovery, win screen and replay. The terrain test checks the ground, the
 paths to the river and that players cannot leave the valley. It takes about a minute.
 The pipe test covers the pipe, its tune and the idle rats. The neighbourhood test
-checks cover from the far bank and leads small and large groups through town.
-The shelter test checks the hiding places, both directions of the passage
+checks cover from the far bank and leads groups along all four river routes.
+The shelter test checks the hiding places, both directions of all seven passages
 and the Piper's detour. The wary rat test covers walking, sprinting, landing,
 cover, river avoidance and recovery. The enchantment test checks listening,
 approach, walls and openings. The breath test covers fatigue, recovery and
-how long rats remember the tune. The playthrough test wins the whole game
-with the real controls.
+how long rats remember the tune. The personality test compares the five
+charm times and reactions. The district test checks loops and tower sightlines.
+The clue test checks tracks, food placement and directional listening.
+The playthrough test wins the whole game with the real controls.
 
 The 3D view uses FSR with a default **Render Scale** of 67% on the town scene.
 On integrated graphics the game targets 1600×900 internally, between 50% and

@@ -22,7 +22,8 @@ func run():
 	player = level.get_node("Player")
 	rat = level.get_node("Rat5")
 	var second := level.get_node("Rat8") as TownRat
-	check(get_node_count_in_group("rats") == 10, "Ten rats")
+	second.personality = TownRat.Personality.COMMON
+	check(get_node_count_in_group("rats") == 12, "Twelve roaming rats")
 	for other in get_nodes_in_group("rats"):
 		if other != rat and other != second:
 			other.queue_free()
@@ -39,9 +40,20 @@ func run():
 	second.queue_free()
 	await lure(court, street, true)
 	await detour(street, court)
-	check(get_node_count_in_group("rat_shelters") == 10, "Three stalls, three wagons, two fences and two passage ends")
+	var mouths := get_nodes_in_group("rat_passages")
+	check(get_node_count_in_group("rat_shelters") >= 8 + mouths.size(), "Keep stall, wagon and fence shelters alongside passages")
 	for spot in get_nodes_in_group("rat_shelters"):
 		await enter_and_leave(spot)
+	# Walk the rat through every foundation from both sides, with the Piper outside.
+	for entry in mouths:
+		if entry in [street, court]:
+			continue
+		var other := entry.get_node(entry.get_meta("other_end")) as Marker3D
+		rat.global_position = entry.get_node("Entrance").global_position + Vector3.UP * 0.05
+		rat.velocity = Vector3.ZERO
+		rat.enchantment = 0.0
+		await lure(entry, other, false)
+		for frame in 180: await physics_frame
 	level.queue_free()
 	await create_timer(0.2).timeout
 	print("Shelter failures: ", failures)
@@ -65,7 +77,7 @@ func lure(entry: Marker3D, exit_spot: Marker3D, interrupt: bool):
 			emerged = true
 			break
 	Input.action_release("play_pipe")
-	check(inside and emerged and rat.is_on_floor(), "Rat must cross from %s and emerge, ended at %s" % [entry.name, rat.position])
+	check(inside and emerged and rat.is_on_floor(), "Rat must cross from %s and emerge, ended at %s" % [entry.get_path(), rat.position])
 	for frame in 8: await physics_frame
 
 

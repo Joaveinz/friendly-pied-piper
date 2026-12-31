@@ -5,6 +5,9 @@ const HIGH_STREET := [Vector2(2, 0), Vector2(23, 0), Vector2(31, -3), Vector2(41
 const COURT := [Vector2(5, 8), Vector2(4, 16), Vector2(7, 20)]
 const SHORTCUT := [Vector2(15.5, 19.5), Vector2(15.5, 10), Vector2(5, 9)]
 const ALLEY := [Vector2(18, 19.6), Vector2(22, 21.7), Vector2(30, 22.4), Vector2(46, 23)]
+const CRAFTSMEN := [Vector2(2, 0), Vector2(1.35, -8), Vector2(1.45, -20.2),
+	Vector2(23, -20.2), Vector2(31, -22), Vector2(40, -22)]
+const RIVERSIDE := [Vector2(5, 8), Vector2(5, 9.7), Vector2(24, 9.7), Vector2(33, 10), Vector2(45, 10)]
 
 var player: CharacterBody3D
 var followers: Array[TownRat] = []
@@ -16,7 +19,7 @@ func _initialize():
 
 func run():
 	var loop := COURT + SHORTCUT + COURT + ALLEY
-	for trip in [[3, HIGH_STREET], [3, loop], [6, loop]]:
+	for trip in [[3, CRAFTSMEN], [3, RIVERSIDE], [3, HIGH_STREET], [3, loop], [6, loop]]:
 		var count: int = trip[0]
 		var route: Array = trip[1]
 		change_scene_to_file("res://scenes/Medieval_Town_1.tscn")
@@ -25,6 +28,8 @@ func run():
 		followers.clear()
 		for rat in get_nodes_in_group("rats"):
 			if followers.size() < count:
+				# Compare the same followers at different group sizes.
+				rat.personality = TownRat.Personality.COMMON
 				rat.position = Vector3(followers.size() % 3 + 1, 0.6, 6 if followers.size() < 3 else 5)
 				rat.pause(2)
 				followers.append(rat)

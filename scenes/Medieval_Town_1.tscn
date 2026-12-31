@@ -14,6 +14,7 @@
 [ext_resource type="Shader" path="res://assets/town/paving.gdshader" id="64_paving"]
 [ext_resource type="Texture2D" path="res://assets/town/cobbles.jpg" id="65_stone"]
 [ext_resource type="Texture2D" path="res://assets/town/cobbles_normal.jpg" id="66_normal"]
+[ext_resource type="Script" path="res://scripts/rat_clues.gd" id="67_clues"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_valley"]
 sky_top_color = Color(0.17, 0.36, 0.67, 1)
@@ -49,7 +50,7 @@ shader_parameter/stone_normal = ExtResource("66_normal")
 
 [sub_resource type="PlaneMesh" id="Roads"]
 material = SubResource("Pavers")
-size = Vector2(54, 52)
+size = Vector2(58, 58)
 
 [sub_resource type="Theme" id="Theme_0pcwe"]
 default_font_size = 22
@@ -88,36 +89,88 @@ position = Vector3(0, 0.516, 0)
 cast_shadow = 0
 mesh = SubResource("Roads")
 
-[node name="Rat" parent="." instance=ExtResource("13_70p18")]
-position = Vector3(16, 0.67, -10)
+[node name="Rat" parent="." groups=["craftsmen"] instance=ExtResource("13_70p18")]
+position = Vector3(10.6, 0.67, -23.8)
 
-[node name="Rat2" parent="." instance=ExtResource("13_70p18")]
-position = Vector3(-5, 0.67, 9)
+[node name="Rat2" parent="." groups=["residential"] instance=ExtResource("13_70p18")]
+position = Vector3(-4, 0.67, 18.7)
+personality = 1
 
-[node name="Rat3" parent="." instance=ExtResource("13_70p18")]
+[node name="Rat3" parent="." groups=["market"] instance=ExtResource("13_70p18")]
 position = Vector3(5, 0.67, 8)
 initial_pause = 4.0
 
-[node name="Rat4" parent="." instance=ExtResource("13_70p18")]
+[node name="Rat4" parent="." groups=["market"] instance=ExtResource("13_70p18")]
 position = Vector3(-4, 0.67, -6)
+personality = 2
 
-[node name="Rat5" parent="." instance=ExtResource("13_70p18")]
+[node name="Rat5" parent="." groups=["residential"] instance=ExtResource("13_70p18")]
 position = Vector3(15, 0.67, 10)
 
-[node name="Rat6" parent="." instance=ExtResource("13_70p18")]
-position = Vector3(-5, 0.67, 2)
+[node name="Rat6" parent="." groups=["old_quarter"] instance=ExtResource("13_70p18")]
+position = Vector3(-23.8, 0.67, 18.7)
+personality = 2
 
-[node name="Rat7" parent="." instance=ExtResource("13_70p18")]
-position = Vector3(-18, 0.67, -2)
+[node name="Rat7" parent="." groups=["old_quarter"] instance=ExtResource("13_70p18")]
+position = Vector3(-18, 0.67, 0)
+personality = 3
 
-[node name="Rat8" parent="." instance=ExtResource("13_70p18")]
+[node name="Rat8" parent="." groups=["residential"] instance=ExtResource("13_70p18")]
 position = Vector3(7, 0.67, 20.5)
+personality = 4
 
-[node name="Rat9" parent="." instance=ExtResource("13_70p18")]
-position = Vector3(-8.8, 0.67, -6.1)
+[node name="Rat9" parent="." groups=["craftsmen"] instance=ExtResource("13_70p18")]
+position = Vector3(-10, 0.67, -23)
+personality = 3
 
-[node name="Rat10" parent="." instance=ExtResource("13_70p18")]
+[node name="Rat10" parent="." groups=["market"] instance=ExtResource("13_70p18")]
 position = Vector3(8, 0.67, 0)
+personality = 1
+
+[node name="Rat11" parent="." groups=["riverside"] instance=ExtResource("13_70p18")]
+position = Vector3(26, 0.67, 0)
+
+[node name="Rat12" parent="." groups=["old_quarter"] instance=ExtResource("13_70p18")]
+position = Vector3(-24.8, 0.67, -10)
+personality = 1
+
+[node name="Rat13" parent="." groups=["residential"] instance=ExtResource("13_70p18")]
+position = Vector3(3.4, 0.67, 22.1)
+emerge_at = 3
+
+[node name="Rat14" parent="." groups=["craftsmen"] instance=ExtResource("13_70p18")]
+position = Vector3(1, 0.67, -24)
+emerge_at = 5
+personality = 4
+
+[node name="Rat15" parent="." groups=["riverside"] instance=ExtResource("13_70p18")]
+position = Vector3(29.9, 0.96, 11.6)
+emerge_at = 7
+personality = 3
+
+[node name="Rat16" parent="." groups=["old_quarter"] instance=ExtResource("13_70p18")]
+position = Vector3(-16.5, 0.67, 20.8)
+emerge_at = 9
+personality = 2
+
+[node name="Rat17" parent="." groups=["residential"] instance=ExtResource("13_70p18")]
+position = Vector3(17.8, 0.67, 19.35)
+emerge_at = 11
+personality = 1
+
+[node name="Rat18" parent="." groups=["craftsmen"] instance=ExtResource("13_70p18")]
+position = Vector3(19.8, 0.67, -20)
+emerge_at = 13
+personality = 1
+
+[node name="Rat19" parent="." groups=["riverside"] instance=ExtResource("13_70p18")]
+position = Vector3(30, 0.96, 18.5)
+emerge_at = 16
+
+[node name="Rat20" parent="." groups=["market"] instance=ExtResource("13_70p18")]
+position = Vector3(1.5, 0.67, 1.6)
+initial_pause = 8.0
+emerge_at = 19
 
 [node name="DeathArea" parent="." groups=["river"] instance=ExtResource("61_river")]
 unique_name_in_owner = true
@@ -138,10 +191,13 @@ theme = SubResource("Theme_0pcwe")
 layout_mode = 0
 offset_right = 69.0
 offset_bottom = 23.0
-text = "Score: 0"
+text = "Rats: 0 / 20"
 label_settings = SubResource("LabelSettings_eheq8")
 uppercase = true
 script = ExtResource("55_kqtcu")
+
+[node name="RatClues" type="Node3D" parent="."]
+script = ExtResource("67_clues")
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("56_t7y0o")

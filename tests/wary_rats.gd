@@ -30,7 +30,7 @@ func run():
 	player = level.get_node("Player")
 	rat = level.get_node("Rat3")
 	var second := level.get_node("Rat5") as TownRat
-	check(get_node_count_in_group("rats") == 10, "Ten rats")
+	check(get_node_count_in_group("rats") == 12, "Twelve roaming rats")
 	for other in get_nodes_in_group("rats"):
 		if other != rat and other != second:
 			other.queue_free()

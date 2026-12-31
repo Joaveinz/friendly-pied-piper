@@ -1,7 +1,17 @@
 extends Label
 
-var score = 0
+const TOTAL := 20
+var score := 0
+
+
+func _ready():
+	update_score()
+
 
 func increase_score():
 	score += 1
-	text = "Score: %s" % score
+	update_score()
+
+
+func update_score():
+	text = "Rats: %d / %d" % [score, TOTAL]

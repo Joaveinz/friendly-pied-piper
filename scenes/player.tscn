@@ -191,7 +191,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.85)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 28
-text = "Hold left mouse to play"
+text = "Hold left mouse to play   ·   Hold right mouse to listen"
 vertical_alignment = 1
 
 [connection signal="body_entered" from="MusicArea" to="." method="_on_music_area_body_entered"]

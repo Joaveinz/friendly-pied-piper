@@ -48,6 +48,9 @@ func _initialize():
 	build_fence()
 	place_market()
 	place_courtyard()
+	place_old_quarter()
+	place_craftsmen()
+	place_riverside()
 	var scene := PackedScene.new()
 	assert(scene.pack(market) == OK)
 	assert(ResourceSaver.save(scene, DIR + "market.tscn") == OK)
@@ -444,10 +447,9 @@ func wagon(x: float, z: float, yaw: float):
 	sheltered_prop("Wagon", x, z, yaw, Vector3(1.92, 1.45, 3.8), -1)
 
 
-func bakery():
-	build_house("BakerPassage", HOUSE, "ffdfae", "b49680", 2)
-	var body := solid("BakerPassage", 11, 14.3, 185)
-	body.name = "Baker3"
+func passage(label: String, x: float, z: float, yaw: float):
+	var body := solid("BakerPassage", x, z, yaw)
+	body.name = label
 	box_collider(body, Vector3(0.4, 6, 6), Vector3(-2.8, 3, 0))
 	box_collider(body, Vector3(4.4, 6, 6), Vector3(0.8, 3, 0))
 	box_collider(body, Vector3(GAP, 6 - CLEARANCE, 6), Vector3(-2, 3 + CLEARANCE / 2, 0))
@@ -462,7 +464,8 @@ func place_market():
 	# The high street runs east to the river. Leave two cross streets for
 	# collecting followers, and a clear approach to the well from the south.
 	solid("Guildhall", -3.4, -14.3, 0, HALL)
-	solid("ClockTower", 3.45, -12.4, 0, TOWER)
+	# Leave two metres beside the guildhall so the lane survives the navigation bake.
+	solid("ClockTower", 4.6, -12.4, 0, TOWER)
 	solid("Dyer", 10.1, -14.1, -4, HOUSE)
 	solid("Weaver", -11.1, -13.5, 6, SHOP)
 	solid("Baker", -19.2, -13, 9, HOUSE)
@@ -483,7 +486,8 @@ func place_market():
 	place(pennants, Vector3.ZERO, 0)
 	river_sign(6.5, -2.35, -30)
 	place_stalls()
-	bakery()
+	build_house("BakerPassage", HOUSE, "ffdfae", "b49680", 2)
+	passage("Baker3", 11, 14.3, 185)
 
 
 func river_sign(x: float, z: float, yaw: float):
@@ -510,7 +514,7 @@ func place_stalls():
 	wagon(-13, 9.4, 89)
 	for spot in [[-7.8, -8, 30], [6.4, -8, -25], [-8.3, 8.1, 135], [8.9, 9, -140], [16, -2.26, 0], [-16, 2.45, 180]]:
 		solid("Streetlamp01", spot[0], spot[1], spot[2], Vector3(0.46, 3.4, 0.46), 0.84)
-	for spot in [[-4.6, -8.45, 0], [1.55, -8.35, 0], [3, 9.6, 180], [-9.3, 3.9, 90]]:
+	for spot in [[-4.6, -8.45, 0], [2.7, -8.35, 0], [3, 9.6, 180], [-9.3, 3.9, 90]]:
 		solid("Bench01", spot[0], spot[1], spot[2], Vector3(2.35, 0.69, 0.65))
 	for spot in [[-8.45, -2.65], [-6.95, 2.4], [8.35, -2.46], [9.45, 3.4], [-11.8, -9.6], [11, -10.6], [19.4, -9.6], [-13.3, 12.5], [16.9, 12.4], [-18.8, -8.5], [1.35, 12.3]]:
 		solid("Barrel03", spot[0], spot[1], randf_range(0, 90), Vector3(0.77, 1, 0.77))
@@ -554,3 +558,70 @@ func place_courtyard():
 	laundry.name = "Laundry"
 	laundry.mesh = load(DIR + "Laundry.res")
 	place(laundry, Vector3.ZERO, 0)
+
+
+func place_old_quarter():
+	# Crooked roofs against the hillside. Keep the old well off the lane
+	# that curls behind the inn and comes back out beside the courtyard.
+	for lot in [[-29.5, -15.2, 80], [-29.6, 6.2, 96], [-28.6, 21.2, 76], [-14.8, 31.4, 177]]:
+		solid("Stylized Hut01", lot[0], lot[1], lot[2], Vector3(6, 5, 5.6), 0.91)
+	solid("Glover", -29.4, -5.6, 83, SHOP)
+	solid("Tanner", -30.1, 13.3, 93, HOUSE)
+	solid("Dyer", -21.4, 29.1, 172, HOUSE)
+	solid("Weaver", -7.6, 31.1, 186, SHOP)
+	passage("Chandler", -20.5, -5.5, 0)
+	passage("OldInn", -12, 22.6, -90)
+	solid("Well", -20.2, 22.2, 35, Vector3(2.44, 2.7, 2.44))
+	solid("Bench01", -25.3, 21.4, 78, Vector3(2.35, 0.69, 0.65))
+	solid("Streetlamp01", -26.1, -2.4, 50, Vector3(0.46, 3.4, 0.46), 0.84)
+
+
+func place_craftsmen():
+	# Two yards open onto the road behind the guildhall. The dyers hang
+	# their bolts of cloth high enough for a procession to walk underneath.
+	solid("Glover", -22, -25, 8, SHOP)
+	passage("Spinner", -14.6, -24.9, 90)
+	solid("Tanner", -4.9, -25.4, -3, HOUSE)
+	passage("Fuller", 5.1, -25.1, 90)
+	passage("Potter", 16, -25.6, 0)
+	solid("Weaver", 22.3, -25.4, -4, SHOP)
+	solid("Dyer", -10.4, -34.5, -5, HOUSE)
+	solid("Glover", 10.6, -34.5, 6, SHOP)
+	river_sign(12.2, -22, -25)
+	solid("Barrel03", -5.7, -21.6, 10, Vector3(0.77, 1, 0.77))
+	solid("Barrel03", -4.8, -21.6, 23, Vector3(0.77, 1, 0.77))
+	for i in 4:
+		var x := (i - 1.5) * 1.12
+		var dye := [Color("19578b"), Color("a62632"), Color("da8b1a"), Color("247774")][i] as Color
+		var bottom := 2.95 + i % 2 * 0.44
+		beam(Vector3(x, 4.8, 0), Vector3(1, 0.08, 0.23), dye)
+		for side in [-1, 1]:
+			var hem: float = bottom + side * 0.15
+			beam(Vector3(x, (4.8 + hem) / 2, side * 0.09), Vector3(1, 4.8 - hem, 0.045), dye)
+			for stripe in [0.08, 0.19]:
+				beam(Vector3(x, hem + stripe, side * 0.09), Vector3(1, 0.04, 0.055), IVORY)
+	beam(Vector3(0, 4.7, 0), Vector3(5, 0.13, 0.13))
+	save_mesh("DyedCloth")
+	solid("DyedCloth", -9.7, -24.6, 0)
+	solid("DyedCloth", 10.6, -24.3, 180)
+
+
+func place_riverside():
+	# Keep the centre of the high street open to the far bank. The crane
+	# and stacked cargo mark the turning for the lower landing.
+	solid("Weaver", 27.95, -5.7, 0, SHOP).position.y = -0.36
+	passage("Boatwright", 28.9, 5.8, 0)
+	solid("Barrel03", 30.9, 13.5, 17, Vector3(0.77, 1, 0.77))
+	for box in [Vector3(31.9, 0, 13.4), Vector3(32.8, 0, 13.4), Vector3(32.4, 0.76, 13.4)]:
+		solid("Box01", box.x, box.z, 0, Vector3(0.82, 0.76, 0.82)).position.y = box.y + 0.07
+	beam(Vector3(0, 2.5, 0), Vector3(0.4, 5, 0.4))
+	beam(Vector3(1.15, 4.5, 0), Vector3(4, 0.33, 0.32), CHESTNUT)
+	beam(Vector3(0.95, 3.46, 0), Vector3(0.24, 2.8, 0.24), OAK, Basis(Vector3.BACK, -PI / 4))
+	for y in [0.32, 2.33, 4.06]:
+		beam(Vector3(0, y, 0), Vector3(0.46, 0.18, 0.46), IRON)
+	drum(Vector3(2.77, 4.5, 0), 0.32, 0.41, OAK, Vector3.BACK)
+	drum(Vector3(2.77, 4.5, 0), 0.13, 0.45, BRASS, Vector3.BACK)
+	drum(Vector3(3.04, 3.75, 0), 0.035, 1.5, CHESTNUT)
+	drum(Vector3(3.04, 3, 0), 0.12, 0.18, IRON, Vector3.BACK)
+	save_mesh("Hoist")
+	solid("Hoist", 31.1, 12.4, 0, Vector3(0.46, 5, 0.46))

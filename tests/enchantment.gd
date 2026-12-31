@@ -26,6 +26,8 @@ func run():
 	var distant_rat := level.get_node("Rat2") as TownRat
 	for other in get_nodes_in_group("rats"):
 		if other in [rat, near_rat, far_rat, distant_rat]:
+			# Compare distance alone, keeping the same charm rate for every rat.
+			other.personality = TownRat.Personality.COMMON
 			other.pause(10)
 		else:
 			other.queue_free()

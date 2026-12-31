@@ -66,22 +66,30 @@ func check_ground():
 
 
 func check_spawns():
+	var districts := {"market": 4, "residential": 5, "craftsmen": 4, "old_quarter": 4, "riverside": 3}
+	for district in districts:
+		check(get_node_count_in_group(district) == districts[district], "Population of %s" % district)
+	var counts := [0, 0, 0, 0, 0]
 	# A small overlap with a foundation can push a rat below the heightmap.
 	var query := PhysicsShapeQueryParameters3D.new()
 	var clearance := SphereShape3D.new()
 	clearance.radius = 0.45
 	query.shape = clearance
-	for rat in get_nodes_in_group("rats"):
+	for rat in get_nodes_in_group("rats") + get_nodes_in_group("nests"):
+		counts[rat.personality] += 1
+		if rat.emerge_at > 0:
+			check(not rat.visible and not rat.can_process() and not rat.is_in_group("rats"), "Dormant nest %s" % rat.name)
 		query.transform.origin = rat.home + Vector3.UP * 0.4
 		query.exclude = [rat.get_rid()]
 		var hits := root.world_3d.direct_space_state.intersect_shape(query)
 		for hit in hits:
 			check(false, "%s spawns too close to %s" % [rat.name, hit.collider.get_path()])
+	check(counts == [7, 5, 3, 3, 2], "Common, timid, greedy, stubborn and black population: %s" % [counts])
 
 
 func check_rats():
 	var rats := get_nodes_in_group("rats")
-	check(rats.size() == 10, "Ten rats")
+	check(rats.size() == 12, "Twelve rats start outside")
 	for rat in rats:
 		var height := terrain.data.get_height(rat.global_position)
 		check(rat.is_on_floor() and absf(rat.global_position.y - height) < 0.15, "%s should rest on the ground" % rat.name)
@@ -89,7 +97,8 @@ func check_rats():
 
 func check_paths():
 	var map := root.world_3d.navigation_map
-	var starts := get_nodes_in_group("rats").map(func(rat): return rat.global_position)
+	var all_rats := get_nodes_in_group("rats") + get_nodes_in_group("nests")
+	var starts := all_rats.map(func(rat): return rat.global_position)
 	for spot in FAR_SPOTS:
 		starts.append(Vector3(spot.x, terrain.data.get_height(Vector3(spot.x, 0, spot.y)), spot.y))
 	for start in starts:
@@ -146,7 +155,7 @@ func check_rat_reaches_river():
 		rat.velocity = Vector3(direction.x, rat.velocity.y - 9.8 / 60.0, direction.z)
 		rat.move_and_slide()
 	await physics_frame
-	check(score.score == 1 and get_node_count_in_group("rats") == 9, "A walking rat should drown, last seen at %s" % last)
+	check(score.score == 1 and get_node_count_in_group("rats") == 11, "A walking rat should drown, last seen at %s" % last)
 	check(last.y < WATER_LEVEL + 0.1, "Only the water should score, not the bank")
 
 

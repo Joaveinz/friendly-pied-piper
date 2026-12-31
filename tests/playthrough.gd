@@ -9,6 +9,8 @@ var failures := 0
 var player: CharacterBody3D
 var level: Node
 var stuck_frames := 0
+var route := PackedVector3Array()
+var destination := Vector3.ZERO
 
 
 func _initialize():
@@ -31,19 +33,22 @@ func flat_distance(a: Vector3, b: Vector3) -> float:
 
 
 func walk_towards(target: Vector3):
-	var map: RID = player.get_world_3d().navigation_map
-	var path := NavigationServer3D.map_get_path(map, player.get_feet_position(), target, true)
-	var next := target
-	for point in path:
-		if flat_distance(point, player.global_position) > 0.6:
-			next = point
-			break
+	# Follow one route through the block. Replanning every step can alternate
+	# between two similar paths around the inn without making progress.
+	if route.is_empty() or flat_distance(destination, target) > 1.0:
+		destination = target
+		var map: RID = player.get_world_3d().navigation_map
+		route = NavigationServer3D.map_get_path(map, player.get_feet_position(), target, true)
+	while not route.is_empty() and flat_distance(route[0], player.global_position) < 0.35:
+		route.remove_at(0)
+	var next := target if route.is_empty() else route[0]
 	var offset := next - player.global_position
 	player.twist_pivot.rotation.y = atan2(-offset.x, -offset.z)
 	Input.action_press("move_forward")
 	var moved := player.get_real_velocity()
 	stuck_frames = stuck_frames + 1 if Vector2(moved.x, moved.z).length() < 1.0 else 0
 	if stuck_frames > 20:
+		route.clear()
 		Input.action_press("ui_accept")
 		stuck_frames = 0
 	else:
@@ -61,6 +66,7 @@ func is_won() -> bool:
 
 
 func lead(rat) -> bool:
+	var goal := Vector3.ZERO
 	for i in int(RAT_LIMIT * 60):
 		await physics_frame
 		if is_won() or not is_instance_valid(rat) or not rat.is_alive:
@@ -77,13 +83,14 @@ func lead(rat) -> bool:
 				stand()
 		elif distance > 7.5:
 			Input.action_release("play_pipe")
-		elif not rat.is_following() and player.is_playing and distance > 2.0:
+		elif not rat.is_following() and player.is_playing and (distance > 2.0 or not rat.hears_pipe):
 			walk_towards(rat.global_position)
 		elif distance > WAIT_DISTANCE or not player.is_playing or not rat.is_following():
 			stand()
 		else:
-			var z := clampf(player.global_position.z, -45.0, 45.0)
-			var goal := Vector3(river_x(z) + 1.0, -1.2, z)
+			if goal == Vector3.ZERO:
+				var z := clampf(player.global_position.z, -22.0, 23.0)
+				goal = Vector3(river_x(z) + 1.0, -1.2, z)
 			if flat_distance(player.global_position, goal) > 1.0:
 				walk_towards(goal)
 			else:
