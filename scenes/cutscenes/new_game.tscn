@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/Medieval_Town_1.tscn" id="town"]
+[ext_resource type="PackedScene" path="res://scenes/cutscenes/opening.tscn" id="opening"]
+[ext_resource type="Script" path="res://scripts/cutscenes/new_game.gd" id="script"]
+
+[node name="MedievalTown1" instance=ExtResource("town")]
+
+[node name="AudioStreamPlayer" parent="."]
+autoplay = false
+
+[node name="Intro" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("script")
+
+[node name="Opening" parent="Intro" instance=ExtResource("opening")]

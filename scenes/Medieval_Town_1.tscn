@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://df12646vid0b1" path="res://scenes/player.tscn" id="12_ukhp4"]
 [ext_resource type="PackedScene" uid="uid://oa1vad5os5pc" path="res://scenes/Rat.tscn" id="13_70p18"]
 [ext_resource type="Script" uid="uid://bkjs2ki8rye63" path="res://scripts/ScoreLabel.gd" id="55_kqtcu"]
-[ext_resource type="AudioStream" uid="uid://6rrgv4a02emv" path="res://assets/music/Level_Theme.mp3" id="56_t7y0o"]
+[ext_resource type="Script" path="res://scripts/score.gd" id="56_score"]
 [ext_resource type="NavigationMesh" path="res://assets/terrain/navigation.res" id="58_nav"]
 [ext_resource type="Terrain3DMaterial" path="res://assets/terrain/material.tres" id="59_tmat"]
 [ext_resource type="Terrain3DAssets" path="res://assets/terrain/assets.tres" id="60_tass"]
@@ -15,6 +15,9 @@
 [ext_resource type="Texture2D" path="res://assets/town/cobbles.jpg" id="65_stone"]
 [ext_resource type="Texture2D" path="res://assets/town/cobbles_normal.jpg" id="66_normal"]
 [ext_resource type="Script" path="res://scripts/rat_clues.gd" id="67_clues"]
+[ext_resource type="Script" path="res://scripts/atmosphere.gd" id="68_atmosphere"]
+[ext_resource type="Script" path="res://scripts/rival.gd" id="69_rival"]
+[ext_resource type="PackedScene" path="res://scenes/piper_traces.tscn" id="70_traces"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_valley"]
 sky_top_color = Color(0.17, 0.36, 0.67, 1)
@@ -83,6 +86,8 @@ top_level = true
 
 [node name="Hameln" parent="NavigationRegion3D" instance=ExtResource("63_market")]
 position = Vector3(0, 0.5, 0)
+
+[node name="PiperTraces" parent="NavigationRegion3D" instance=ExtResource("70_traces")]
 
 [node name="HighStreet" type="MeshInstance3D" parent="NavigationRegion3D"]
 position = Vector3(0, 0.516, 0)
@@ -200,7 +205,13 @@ script = ExtResource("55_kqtcu")
 script = ExtResource("67_clues")
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("56_t7y0o")
 autoplay = true
+script = ExtResource("56_score")
+
+[node name="Atmosphere" type="Node3D" parent="."]
+script = ExtResource("68_atmosphere")
+
+[node name="Rival" type="Node" parent="."]
+script = ExtResource("69_rival")
 
 [connection signal="body_entered" from="DeathArea" to="." method="_on_death_area_body_entered"]

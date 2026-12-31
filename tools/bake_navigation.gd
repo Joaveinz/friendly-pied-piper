@@ -21,6 +21,8 @@ func run():
 	for child in level.get_children():
 		if child is not NavigationRegion3D:
 			child.free()
+	# Terrain3D still needs a clipmap target without the player camera.
+	level.add_child(Camera3D.new())
 	root.add_child(level)
 	await process_frame
 

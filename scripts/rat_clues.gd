@@ -14,8 +14,8 @@ const DIRECTIONS := ["straight ahead", "ahead to the right", "to your right", "b
 	"behind you", "behind on the left", "to your left", "ahead to the left"]
 
 @onready var player := $"../Player"
-var caption := Label.new()
-var scratches := AudioStreamPlayer3D.new()
+@onready var caption := Label.new()
+@onready var scratches := AudioStreamPlayer3D.new()
 
 
 func _ready():

@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/MedievalAssets/Bridge_Wood01/Bridge_Wood01.glb" id="1_bridge"]
+[ext_resource type="ArrayMesh" path="res://assets/story/crown.res" id="2_tree"]
+[ext_resource type="ArrayMesh" path="res://assets/story/hat.res" id="8_hat"]
+[ext_resource type="ArrayMesh" path="res://assets/story/bones.res" id="3_bones"]
+[ext_resource type="ArrayMesh" path="res://assets/story/shed.res" id="4_shed"]
+[ext_resource type="ArrayMesh" path="res://assets/story/remnant.res" id="5_wool"]
+[ext_resource type="ArrayMesh" path="res://assets/story/rocks.res" id="6_rocks"]
+[ext_resource type="Script" path="res://scripts/piper_traces.gd" id="7_clues"]
+
+[sub_resource type="BoxShape3D" id="Deck"]
+size = Vector3(1.94, 0.26, 5.55)
+
+[sub_resource type="BoxShape3D" id="Wall"]
+size = Vector3(2, 1.7, 1)
+
+[sub_resource type="CylinderShape3D" id="Trunk"]
+radius = 0.22
+height = 5.0
+
+[node name="PiperTraces" type="Node3D"]
+script = ExtResource("7_clues")
+
+[node name="Bridge" parent="." instance=ExtResource("1_bridge")]
+position = Vector3(31.6, -0.56, -29)
+rotation = Vector3(0.09, 1.51, 0.09)
+
+[node name="Body" type="StaticBody3D" parent="Bridge"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Bridge/Body"]
+position = Vector3(0, 0.42, -0.1)
+shape = SubResource("Deck")
+
+[node name="Driftwood" type="MeshInstance3D" parent="."]
+position = Vector3(30.55, -0.25, -28.04)
+mesh = ExtResource("6_rocks")
+
+[node name="TornWool" type="MeshInstance3D" parent="."]
+position = Vector3(-7.81, 0.525, -4.89)
+rotation = Vector3(0, -1.86, 0)
+mesh = ExtResource("5_wool")
+
+[node name="Shed" type="MeshInstance3D" parent="."]
+position = Vector3(-26.25, 0.48, 6.52)
+rotation = Vector3(0, 1.67, 0)
+mesh = ExtResource("4_shed")
+
+[node name="Body" type="StaticBody3D" parent="Shed"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Shed/Body"]
+position = Vector3(0, 0.85, 0)
+shape = SubResource("Wall")
+
+[node name="Shore" type="MeshInstance3D" parent="."]
+position = Vector3(39, -0.21, 18)
+mesh = ExtResource("6_rocks")
+
+[node name="Hat" type="MeshInstance3D" parent="Shore"]
+mesh = ExtResource("8_hat")
+position = Vector3(0, 0.08, 0)
+rotation = Vector3(-0.34, -0.35, -0.29)
+
+[node name="Pine" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2_tree")
+position = Vector3(-27, 0.53, -9)
+
+[node name="Body" type="StaticBody3D" parent="Pine"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pine/Body"]
+position = Vector3(0, 2.5, 0)
+shape = SubResource("Trunk")
+
+[node name="Cape" type="MeshInstance3D" parent="."]
+position = Vector3(-26.77, 0.566, -9)
+rotation = Vector3(0, 1.07, 0)
+mesh = ExtResource("5_wool")
+
+[node name="Bones" type="MeshInstance3D" parent="Cape"]
+position = Vector3(0, 0.035, 0.12)
+mesh = ExtResource("3_bones")

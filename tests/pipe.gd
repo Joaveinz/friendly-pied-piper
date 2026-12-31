@@ -107,7 +107,7 @@ func run():
 	await wait(4)
 	check(rat.is_following(), "Earn trust after approaching")
 	check(rat.position.distance_to(player.get_feet_position()) < 5, "Rat should approach the piper")
-	check(music.volume_db < volume - 10, "Music should duck")
+	check(music.playing and is_equal_approx(music.volume_db, volume), "The pipe leaves the strings playing at full level")
 	check(is_zero_approx(hint.modulate.a), "Hint should hide after use")
 	Input.action_press("move_forward")
 	Input.action_press("sprint")
@@ -125,7 +125,7 @@ func run():
 	check(pipe.position.y < 1.3, "Lower the pipe after playing")
 	check(rat.home.distance_to(rat.position) < 3.5, "Rat should settle where it was left")
 	await wait(1.5)
-	check(is_equal_approx(music.volume_db, volume), "Music should return")
+	check(music.playing and is_equal_approx(music.volume_db, volume), "The strings carry through the release")
 
 	# Loop three times and stop on a sounding note.
 	var loops := [0]

@@ -1,0 +1,18 @@
+﻿sequence,cue,speaker,file,panel_start_s,clip_start_s,clip_end_s,duration_s,line
+opening,01,Bell-ringer,opening/01-bell-ringer.wav,0.0000,1.34700,7.89771,6.55071,"The baker swore my bell made his bread rise. In forty years, I missed just one morning."
+opening,02a,Bell-ringer,opening/02a-bell-ringer.wav,9.0000,9.51000,15.82729,6.31729,"That autumn, rats got into our winter rye. By Michaelmas, half the sacks were empty."
+opening,02b,Bell-ringer,opening/02b-bell-ringer.wav,17.0000,17.43000,20.50079,3.07079,We swept up every grain we could find.
+opening,03,Bell-ringer,opening/03-bell-ringer.wav,22.0000,22.58000,28.05775,5.47775,The mayor promised a thousand guilders to whoever could rid Hameln of rats.
+opening,04a,Bell-ringer,opening/04a-bell-ringer.wav,29.0000,29.30000,34.33954,5.03954,"One evening, from my loft, I saw a stranger coming down the valley road."
+opening,04b,Bell-ringer,opening/04b-bell-ringer.wav,35.0000,35.24000,40.61779,5.37779,"Before he’d said so much as good evening, he’d helped the baker push his cart uphill."
+opening,05a,Piper,opening/05a-piper.wav,42.0000,42.12000,45.73000,3.61000,"Nah, mate. Keep your gold and buy flour with it."
+opening,05b,Piper,opening/05b-piper.wav,46.0000,46.31000,51.39000,5.08000,At dawn I’ll play my pipe and lead your rats down to the Weser.
+opening,06,Piper,opening/06-piper.wav,53.0000,53.37000,60.86000,7.49000,All I ask is a quiet morning. Even the little fellow under the baker’s floorboards must be able to hear my pipe.
+opening,07,Piper,opening/07-piper.wav,63.0000,63.33000,69.64000,6.31000,"And you, bell-ringer … not a sound until the last rat is gone."
+opening,08a,Bell-ringer,opening/08a-bell-ringer.wav,70.0000,70.60000,72.72417,2.12417,I gave him my word.
+opening,08b,Bell-ringer,opening/08b-bell-ringer.wav,74.0000,74.35000,76.16225,1.81225,So did the baker.
+opening,08c,Bell-ringer,opening/08c-bell-ringer.wav,77.0000,77.58000,80.85029,3.27029,"By sunrise, he had the square to himself."
+opening,09,Bell-ringer,opening/09-bell-ringer.wav,82.0000,82.87000,87.07433,4.20433,"Even up in my loft, I could hear his boots on the cobbles."
+ending,end-1,Bell-ringer,ending/end-1-bell-ringer.wav,,0.55000,4.30554,3.75554,"For forty years, I rang Hameln’s morning bell."
+ending,end-2,Bell-ringer,ending/end-2-bell-ringer.wav,,5.35554,8.26729,2.91175,"And every autumn, the rats returned."
+ending,end-3,Bell-ringer,ending/end-3-bell-ringer.wav,,9.63729,11.75550,2.11821,So did the stranger.

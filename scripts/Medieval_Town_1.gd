@@ -31,13 +31,15 @@ func integrated_scale(window_size: Vector2i) -> float:
 
 func _process(_delta):
 	if counter.score == counter.TOTAL and not get_tree().has_group("drowning"):
-		get_tree().change_scene_to_file("res://scenes/GameWon.tscn")
+		set_process(false)
+		add_child(preload("res://scenes/GameWon.tscn").instantiate())
 
 
 func _on_death_area_body_entered(body):
-	if body.is_in_group("rats") and body.is_alive:
+	if body.is_in_group("rats") and body.is_alive and body.state != TownRat.State.DISTRACTED:
 		body.drown($DeathArea.global_position.y)
 		counter.increase_score()
+		$Atmosphere.delivered(counter.score)
 		for rat in get_tree().get_nodes_in_group("nests"):
 			if rat.emerge_at == counter.score:
 				# Re-enable collisions outside the river's physics callback.

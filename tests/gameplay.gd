@@ -4,7 +4,7 @@ var failures := 0
 
 
 func _initialize():
-	create_timer(60).timeout.connect(func(): quit(1))
+	create_timer(120).timeout.connect(func(): quit(1))
 	run.call_deferred()
 
 
@@ -36,8 +36,15 @@ func run():
 	await scene_changed
 	current_scene.get_node("Play").pressed.emit()
 	await scene_changed
+	var skip := InputEventKey.new()
+	skip.keycode = KEY_ESCAPE
+	skip.pressed = true
+	root.push_input(skip)
+	skip.pressed = false
+	root.push_input(skip)
 
 	var player = current_scene.get_node("Player")
+	check(not player.controls_locked and not player.is_pointer_released, "Skip into the market with mouse captured")
 	var spawn = player.position
 	var score = current_scene.get_node("UserInterface/ScoreLabel")
 	check(is_equal_approx(current_scene.integrated_scale(Vector2i(2880, 1800)), 1600.0 / 2880.0), "Scale the 16:9 game on a tall display")
@@ -159,11 +166,21 @@ func run():
 	check(current_scene.name == "MedievalTown1" and score.text == "Rats: 19 / 20", "Wait for the last rat")
 	last.position = Vector3(42, -1.1, 0)
 	for i in 20: await physics_frame
-	check(current_scene != null and current_scene.name == "MedievalTown1" and score.score == 20, "Show the last splash before winning")
-	for i in 100: await physics_frame
-	check(current_scene != null and current_scene.name == "GameWon", "Last rat should win")
-	if current_scene != null and current_scene.name == "GameWon":
-		current_scene.get_node("Control/ReturnToStart").pressed.emit()
+	check(score.score == 20 and not current_scene.has_node("GameWon"), "Show the last splash before winning")
+	for i in 120: await physics_frame
+	check(current_scene.has_node("GameWon") and current_scene.get_node("Atmosphere").finished, "Ring after sinking")
+	for i in 60 * 60:
+		await physics_frame
+		if current_scene.has_node("EscapeRat") and current_scene.get_node("EscapeRat").controlled:
+			break
+	var escape = current_scene.get_node_or_null("EscapeRat")
+	check(escape != null and escape.controlled, "Handoff to the playable rat")
+	if escape and escape.controlled:
+		skip.pressed = true
+		root.push_input(skip)
+		var menu := current_scene.get_node("GameWon/Menu")
+		check(menu.visible, "Escape opens the return option")
+		menu.pressed.emit()
 		await scene_changed
 		current_scene.get_node("Play").pressed.emit()
 		await scene_changed

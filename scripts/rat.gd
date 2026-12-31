@@ -1,7 +1,7 @@
 class_name TownRat
 extends CharacterBody3D
 
-enum State { PAUSE, DASH, FOLLOW, PASSAGE, ALERT, FLEE, HIDE, PEEK, LISTEN, APPROACH, FORAGE }
+enum State { PAUSE, DASH, FOLLOW, PASSAGE, ALERT, FLEE, HIDE, PEEK, LISTEN, APPROACH, FORAGE, DISTRACTED, WAIT }
 enum Personality { COMMON, TIMID, GREEDY, STUBBORN, BLACK }
 
 const CHARM_TIMES := {
@@ -54,6 +54,7 @@ const CURIOSITY = 0.3
 const APPROACH_SPEED = 1.5
 const CORNER_GRACE = 1.1
 const TRUST_GRACE = 3.0
+const RECOVERY_GRACE = 6.0
 const FORGET_TIME = 10.0
 const CATCH_UP_SPEED = 5.2
 
@@ -78,6 +79,8 @@ var river_shape := BoxShape3D.new()
 var player_falling := false
 var shelter: Marker3D
 var diversion_cooldown := 0.0
+var rival_call := Vector3.INF
+var recovery_time := 0.0
 
 
 func _ready() -> void:
@@ -115,6 +118,8 @@ func emerge() -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	show()
 	pause(initial_pause if initial_pause > 0.0 else 2.0)
+	if emerge_at == 19:
+		state = State.WAIT
 
 
 func is_following() -> bool:
@@ -177,6 +182,10 @@ func listen(delta: float) -> void:
 	if state == State.FLEE:
 		return
 	var distance := flat_distance(global_position, player.global_position)
+	if state == State.WAIT:
+		enchantment = 1.0
+	elif state == State.DISTRACTED and (rival_call.is_finite() or distance > 2.0):
+		return
 	if state == State.FORAGE:
 		if distance > 2.0:
 			return
@@ -215,6 +224,7 @@ func _physics_process(delta):
 
 	state_time -= delta
 	diversion_cooldown -= delta
+	recovery_time -= delta
 	if state == State.FORAGE and state_time <= 0.0:
 		pause(random_rest())
 	var landed: bool = player_falling and is_instance_valid(player) and player.is_on_floor()
@@ -228,7 +238,14 @@ func _physics_process(delta):
 		nav_agent.velocity = path_direction() * SPEED
 		return
 	if is_following():
+		if state == State.DISTRACTED:
+			# A long search for a lost rat must not use up its safe return.
+			recovery_time = RECOVERY_GRACE
 		follow(State.FOLLOW)
+	elif state in [State.DISTRACTED, State.WAIT]:
+		# Finish the detour, then wait for the Piper instead of wandering off.
+		nav_agent.velocity = path_direction() * SPEED
+		return
 	elif hears_pipe and not is_frightened() and state != State.FORAGE:
 		if enchantment >= CURIOSITY:
 			follow(State.APPROACH)
@@ -598,7 +615,8 @@ func _on_navigation_agent_3d_velocity_computed(safe_velocity):
 	if not is_alive:
 		return
 	var delta := get_physics_process_delta_time()
-	if state in [State.PAUSE, State.ALERT, State.HIDE, State.LISTEN] or (state == State.PEEK and path_index >= path.size()):
+	if state in [State.PAUSE, State.ALERT, State.HIDE, State.LISTEN, State.WAIT] \
+			or (state in [State.PEEK, State.DISTRACTED] and path_index >= path.size()):
 		safe_velocity = Vector3.ZERO
 	safe_velocity.y = velocity.y
 	velocity = velocity.move_toward(safe_velocity, ACCELERATION * delta)
@@ -614,6 +632,9 @@ func animate(delta: float) -> void:
 		animation_player.play("Run")
 		animation_player.speed_scale = 0.5 * speed / SPEED
 		facing = atan2(velocity.x, velocity.z)
+	if rival_call.is_finite():
+		var offset := rival_call - global_position
+		facing = atan2(offset.x, offset.z)
 	root_node.rotation.y = lerp_angle(root_node.rotation.y, facing, minf(delta * ANGULAR_ACCELERATION, 1.0))
 
 	var normal := get_floor_normal() if is_on_floor() else Vector3.UP
@@ -621,7 +642,7 @@ func animate(delta: float) -> void:
 	var nose_up := sniff * (0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.03)) if state == State.PAUSE else 0.0
 	if state in [State.ALERT, State.PEEK]:
 		nose_up = 0.5
-	elif state == State.LISTEN or (state == State.HIDE and hears_pipe):
+	elif rival_call.is_finite() or state == State.LISTEN or (state == State.HIDE and hears_pipe):
 		nose_up = 0.65
 	elif state == State.APPROACH:
 		nose_up = 0.25

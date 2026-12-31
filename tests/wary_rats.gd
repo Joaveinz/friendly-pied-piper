@@ -95,6 +95,8 @@ func run():
 	check(reached_cover.size() == 2, "Both rats should reach inland shelter, got %s" % [reached_cover.keys()])
 	level.queue_free()
 	await create_timer(0.2).timeout
+	OS.delay_msec(300) # Let the audio thread release the birdsong.
+	await process_frame
 	print("Wary rat failures: ", failures)
 	quit(1 if failures else 0)
 

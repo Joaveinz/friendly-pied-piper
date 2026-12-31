@@ -1,69 +1,54 @@
-[gd_scene load_steps=7 format=3 uid="uid://de8ujocg0pjkp"]
+[gd_scene format=3 uid="uid://de8ujocg0pjkp"]
 
 [ext_resource type="Script" uid="uid://cl5jvt2tx6ny7" path="res://scripts/GameWon.gd" id="1_ri81o"]
-[ext_resource type="Script" uid="uid://bul17rr2wguuq" path="res://scripts/main.gd" id="2_ltt3l"]
 [ext_resource type="AudioStream" uid="uid://byohjid0v3auf" path="res://assets/music/Main_Menu_Theme.mp3" id="3_b14pt"]
 
-[sub_resource type="Theme" id="Theme_imovi"]
-default_font_size = 60
-
-[sub_resource type="Theme" id="Theme_xwbxl"]
-resource_local_to_scene = true
-default_font_size = 60
-
-[sub_resource type="LabelSettings" id="LabelSettings_tphkk"]
-font_size = 40
-
-[node name="GameWon" type="Node2D"]
+[node name="GameWon" type="CanvasLayer"]
+layer = 5
 script = ExtResource("1_ri81o")
 
-[node name="Control" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 15
+[node name="Black" type="ColorRect" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 320.0
-offset_top = 135.0
-offset_right = 320.0
-offset_bottom = 135.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("2_ltt3l")
+color = Color(0, 0, 0, 1)
+modulate = Color(1, 1, 1, 0)
 
-[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="Control"]
+[node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("3_b14pt")
-autoplay = true
 
-[node name="Quit" type="Button" parent="Control"]
-layout_mode = 2
-offset_left = 991.0
-offset_top = 509.0
-offset_right = 1491.0
-offset_bottom = 759.0
-theme = SubResource("Theme_imovi")
-text = "Quit"
-
-[node name="ReturnToStart" type="Button" parent="Control"]
-layout_mode = 0
-offset_left = 398.0
-offset_top = 507.0
-offset_right = 900.0
-offset_bottom = 757.0
-theme = SubResource("Theme_xwbxl")
-text = "Back to Start
-"
-
-[node name="Label" type="Label" parent="Control"]
-layout_mode = 0
-offset_left = 210.0
-offset_top = 217.0
-offset_right = 1633.0
-offset_bottom = 388.0
+[node name="Ending" type="Label" parent="."]
+anchor_left = 0.16
+anchor_top = 0.2
+anchor_right = 0.84
+anchor_bottom = 0.8
+theme_override_font_sizes/font_size = 40
 text = "With the final note of your magical flute, the last rat plunges into the river. Hameln is saved, the streets are safe, and you, the Pied Piper, are hailed as the town's hero. Peace is restored, and your legend is secured."
-label_settings = SubResource("LabelSettings_tphkk")
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
+modulate = Color(1, 1, 1, 0)
 
-[connection signal="pressed" from="Control/Quit" to="Control" method="_on_quit_pressed"]
-[connection signal="pressed" from="Control/ReturnToStart" to="." method="_on_play_again_pressed"]
+[node name="Objective" type="Label" parent="."]
+visible = false
+anchor_top = 0.12
+anchor_right = 1.0
+theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
+theme_override_constants/outline_size = 10
+text = "Escape Hameln"
+horizontal_alignment = 1
+
+[node name="Menu" type="Button" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -190.0
+offset_top = -50.0
+offset_right = 190.0
+offset_bottom = 50.0
+theme_override_font_sizes/font_size = 36
+text = "Back to Start"
+
+[connection signal="pressed" from="Menu" to="." method="_on_play_again_pressed"]

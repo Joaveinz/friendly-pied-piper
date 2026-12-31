@@ -13,7 +13,6 @@ const LOWER_TIME = 0.4
 const PLAY_TIME = 12.0
 const BREATH_TIME = 2.0
 const REST_TIME = 3.0
-const MUSIC_DUCK_DB = -14.0
 const FOOTSTEP_TIME = 0.16
 const TRAIL_SIZE = 9
 
@@ -30,11 +29,9 @@ var breath_left := 0.0
 var footsteps: Array[Vector3] = []
 var step_time := 0.0
 var is_pointer_released := false
+var controls_locked := false
 # Seconds the button must stay up before it can start the tune.
 var play_lock := 0.01
-var level_music: AudioStreamPlayer
-var level_music_volume := 0.0
-var duck_tween: Tween
 
 # Get the gravity from the project settings to be synced with RigidBody nodes.
 var gravity = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -65,14 +62,9 @@ func _ready() -> void:
 	pipe_tune.instrument = $Skeleton3D/Pete/Pipe
 	pipe_tune.note_started.connect(_on_note_started)
 	play_hint.visible = not hint_dismissed
-	find_level_music.call_deferred()
-	
+
 func _exit_tree():
 	set_playing(false)
-	if duck_tween:
-		duck_tween.kill()
-	if is_instance_valid(level_music):
-		level_music.volume_db = level_music_volume
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 func _notification(what):
@@ -81,6 +73,10 @@ func _notification(what):
 		set_playing(false)
 
 func _process(delta):
+	if controls_locked:
+		set_playing(false)
+		play_lock = maxf(play_lock, 0.01)
+		return
 	var is_pressed := Input.is_action_pressed("play_pipe")
 	if not is_pressed:
 		play_lock = maxf(play_lock - delta, 0.0)
@@ -119,7 +115,6 @@ func set_playing(value: bool, held := false) -> void:
 		dismiss_hint()
 	else:
 		pipe_tune.stop()
-	duck_level_music()
 	playing_changed.emit(is_playing)
 
 func get_feet_position() -> Vector3:
@@ -135,25 +130,6 @@ func trail_target(follower: TownRat) -> Vector3:
 		if rat.is_following():
 			index += 1
 	return footsteps[mini(index, footsteps.size() - 1)]
-
-# Prefers a player in the "music" group, then any non-positional player beside this node.
-func find_level_music() -> void:
-	level_music = get_tree().get_first_node_in_group("music") as AudioStreamPlayer
-	if not level_music:
-		var players := get_parent().find_children("*", "AudioStreamPlayer", false, false)
-		if players:
-			level_music = players[0]
-	if level_music:
-		level_music_volume = level_music.volume_db
-
-func duck_level_music() -> void:
-	if not is_instance_valid(level_music) or not is_inside_tree():
-		return
-	if duck_tween:
-		duck_tween.kill()
-	duck_tween = create_tween()
-	var volume := level_music_volume + (MUSIC_DUCK_DB if is_playing else 0.0)
-	duck_tween.tween_property(level_music, "volume_db", volume, 0.4 if is_playing else 1.2)
 
 func dismiss_hint() -> void:
 	if play_hint.visible and not hint_dismissed:
@@ -172,6 +148,10 @@ func _physics_process(delta):
 	# Add the gravity.
 	if not is_on_floor():
 		velocity.y -= gravity * delta
+	if controls_locked:
+		# Settle at the starting position underneath the opening dissolve.
+		move_and_slide()
+		return
 
 	# Handle jump.
 	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
@@ -211,12 +191,16 @@ func _physics_process(delta):
 				footsteps.pop_back()
 	
 func _input(event):
+	if controls_locked:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		is_pointer_released = true
 		set_playing(false)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if controls_locked:
+		return
 	if event is InputEventMouseButton and event.pressed and not is_pointer_released:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var step := -1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0

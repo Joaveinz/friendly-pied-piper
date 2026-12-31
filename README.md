@@ -48,6 +48,13 @@ button. Release it early and rest for three seconds to recover fully. Rats
 keep their trust for three seconds out of earshot. After about ten seconds
 away, you'll need to win them over again.
 
+After the thirteenth delivery, watch the back of your line. A sharp breath
+and raised noses warn of a reply from across the Weser. Get the last rat
+behind a wall before the reply. If one breaks away, wait for a gap, get
+within two metres and play to win it back. A recovered rat has six seconds
+to rejoin before the next distraction. At nineteen, the square falls quiet.
+The last rat follows on the first note it hears.
+
 ## Run the game
 
 Open [project.godot](project.godot) in Godot 4.8 stable (standard build,
@@ -62,11 +69,25 @@ Forward+) and press F5. Allow time for the first asset import.
 - Press Space to jump.
 - Press Esc to release the pointer and left-click to resume mouse look. That click does not play the pipe.
 - You can wade through the river. Rats score on contact, then splash and sink.
-  The win screen appears after the last rat disappears.
+  A distracted rat waits for you on the bank.
+- Stay through the victory screen. Move the mouse at the puddle. When
+  **Escape Hameln** appears, use WASD and mouse look at rat height.
+  Esc shows Back to Start. Press Esc again to resume. This build ends
+  with free movement in the town. The hunt and escape are still to come.
 - Cliffs enclose the valley. If you ever fall through the world, you return to
   the starting position with your score intact.
 
 ## Verify changes
+
+Use these previews to check the story without a full playthrough.
+In the atmosphere preview, use Left and Right for the score, Tab for the
+bank or square, Space for camera height and Esc to exit. The ending preview
+starts at the last delivery and continues into playable rat controls.
+
+```sh
+godot --script res://tools/preview_atmosphere.gd
+godot --script res://tools/preview_ending.gd
+```
 
 From the repository root, using the Godot 4.8 console executable on your PATH:
 
@@ -75,6 +96,7 @@ godot --headless --import
 godot --headless --max-fps 60 --script res://tests/gameplay.gd
 godot --headless --max-fps 60 --script res://tests/terrain.gd
 godot --headless --fixed-fps 60 --script res://tests/pipe.gd
+godot --headless --fixed-fps 60 --script res://tests/score.gd
 godot --headless --fixed-fps 60 --script res://tests/neighbourhood.gd
 godot --headless --fixed-fps 60 --script res://tests/shelters.gd
 godot --headless --fixed-fps 60 --script res://tests/wary_rats.gd
@@ -83,6 +105,10 @@ godot --headless --fixed-fps 60 --script res://tests/breath.gd
 godot --headless --fixed-fps 60 --script res://tests/personalities.gd
 godot --headless --fixed-fps 60 --script res://tests/districts.gd
 godot --headless --fixed-fps 60 --script res://tests/clues.gd
+godot --headless --fixed-fps 60 --script res://tests/atmosphere.gd
+godot --headless --fixed-fps 60 --script res://tests/rival.gd
+godot --headless --fixed-fps 60 --script res://tests/ending.gd
+godot --headless --fixed-fps 60 --script res://tests/transformation.gd
 godot --headless --fixed-fps 60 --script res://tests/playthrough.gd
 ```
 
@@ -98,7 +124,10 @@ approach, walls and openings. The breath test covers fatigue, recovery and
 how long rats remember the tune. The personality test compares the five
 charm times and reactions. The district test checks loops and tower sightlines.
 The clue test checks tracks, food placement and directional listening.
-The playthrough test wins the whole game with the real controls.
+The atmosphere and rival tests check grouped deliveries, the delayed reply,
+cover, lost followers and the final walk. The ending test checks the three
+tolls, five shots, reflection and handoff. The playthrough leads all twenty
+rats to the river with the real controls and walks out of the grain stall.
 
 The 3D view uses FSR with a default **Render Scale** of 67% on the town scene.
 On integrated graphics the game targets 1600×900 internally, between 50% and
@@ -163,6 +192,16 @@ changing the paths. A successful navigation bake prints `Navigation polygons`.
 
 The pipe model and its synthesized reed tone in `assets/piper` were generated
 for this project. The tune in `scripts/pipe_tune.gd` is original.
+
+The original gameplay score in `assets/music/hameln` uses isolated harp and
+bowed string samples from [VS Chamber Orchestra Community Edition](https://github.com/sgossner/VSCO-2-CE)
+by Sam Gossner and Simon Dalzell ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)).
+The three string loops each span 32 bars (45.12 seconds). The plucked strings
+and synthesised frame drum follow the player's actual notes in `scripts/score.gd`.
+The [gameplay recording](docs/music/Hameln.mp3) compresses the day's events
+into 56 seconds. The [editable MIDI](docs/music/Hameln.mid) plays the jig
+twice without breath breaks. Raise the three Far bank tracks from zero and
+fade out Ground and Hearth to audition the later arrangement.
 
 [Rat Animated](https://sketchfab.com/3d-models/rat-animated-cba5c3b8a946499083b4adfbb6d568b8)
 by [Lobbyvictor](https://sketchfab.com/Lobbyvictor), licensed under

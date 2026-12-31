@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/rat_model.tscn" id="1_rat"]
+[ext_resource type="Script" path="res://scripts/escape_rat.gd" id="2_control"]
+
+[sub_resource type="SphereShape3D" id="RatShape"]
+radius = 0.15
+
+[node name="EscapeRat" type="CharacterBody3D"]
+visible = false
+floor_snap_length = 0.2
+floor_constant_speed = true
+script = ExtResource("2_control")
+
+[node name="Sketchfab_Scene" parent="." instance=ExtResource("1_rat")]
+position = Vector3(0, 0.055, 0)
+scale = Vector3(0.58, 0.58, 0.58)
+
+[node name="HitBox" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.17, 0)
+shape = SubResource("RatShape")
+disabled = true
+
+[node name="Arm" type="SpringArm3D" parent="."]
+position = Vector3(0, 0.211, 0)
+spring_length = 0.616
+margin = 0.02
+
+[node name="Camera" type="Camera3D" parent="Arm"]
+fov = 65.0
+near = 0.01

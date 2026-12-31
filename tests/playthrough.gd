@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Wins the game with the real controls: walk to a rat, play, and lead it into the river.
+# Walk to each rat, play, lead it into the river, then leave the stall as a rat.
 
 const RAT_LIMIT = 120.0
 const WAIT_DISTANCE = 4.0
@@ -62,7 +62,7 @@ func stand():
 
 
 func is_won() -> bool:
-	return current_scene != level
+	return level.has_node("GameWon")
 
 
 func lead(rat) -> bool:
@@ -125,9 +125,20 @@ func run():
 			await physics_frame
 	for action in ["play_pipe", "move_forward", "ui_accept"]:
 		Input.action_release(action)
-	if not current_scene:
-		await scene_changed
-	check(is_won() and current_scene and current_scene.name == "GameWon", "The game should be won")
+	check(is_won() and level.counter.score == 20, "All twenty rats reached the river")
+	if is_won():
+		for i in 60 * 60:
+			await physics_frame
+			if level.has_node("EscapeRat") and level.get_node("EscapeRat").controlled:
+				break
+		var actor = level.get_node_or_null("EscapeRat")
+		check(actor != null and actor.controlled, "Control returns as a rat")
+		if actor:
+			var start: Vector3 = actor.global_position
+			Input.action_press("move_forward")
+			for i in 40: await physics_frame
+			Input.action_release("move_forward")
+			check(flat_distance(start, actor.global_position) > 1.5, "The rat can leave the stall")
 	if current_scene:
 		unload_current_scene()
 	await create_timer(0.2).timeout

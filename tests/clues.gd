@@ -38,6 +38,15 @@ func run():
 			and not NavigationServer3D.map_get_closest_point(map, player.position).is_zero_approx():
 			break
 	var terrain: Terrain3D = current_scene.get_node("NavigationRegion3D/Terrain3D")
+	var traces := current_scene.get_node("NavigationRegion3D/PiperTraces")
+	var shed := traces.get_node("Shed") as Node3D
+	check(shed.find_children("Instrument", "MeshInstance3D", true, false).size() == 6, "Six abandoned pipes")
+	check(NavigationServer3D.map_get_closest_point(map, shed.global_position).distance_to(shed.global_position) > 0.5,
+		"Followers route around the shed")
+	for clue in ["TornWool", "Shore/Hat", "Cape/Bones"]:
+		var prop := traces.get_node(clue) as MeshInstance3D
+		var bounds := prop.global_transform * prop.get_aabb()
+		check(bounds.end.y > terrain.data.get_height(bounds.get_center()), "Visible above ground: " + clue)
 	var food := get_nodes_in_group("rat_food")
 	check(food.size() >= 5, "Loose food around town")
 	for apple: MeshInstance3D in food:

@@ -56,6 +56,8 @@ func run():
 		for frame in 180: await physics_frame
 	level.queue_free()
 	await create_timer(0.2).timeout
+	OS.delay_msec(300) # Let the audio thread release the birdsong.
+	await process_frame
 	print("Shelter failures: ", failures)
 	quit(1 if failures else 0)
 
