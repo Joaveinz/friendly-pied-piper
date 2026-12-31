@@ -70,14 +70,16 @@ func lead(rat) -> bool:
 			return false
 		var distance := flat_distance(player.global_position, rat.global_position)
 		if not Input.is_action_pressed("play_pipe"):
-			if distance > 3.0:
+			if distance > 2.0:
 				walk_towards(rat.global_position)
 			else:
 				Input.action_press("play_pipe")
 				stand()
 		elif distance > 7.5:
 			Input.action_release("play_pipe")
-		elif distance > WAIT_DISTANCE or not player.is_playing:
+		elif not rat.is_following() and player.is_playing and distance > 2.0:
+			walk_towards(rat.global_position)
+		elif distance > WAIT_DISTANCE or not player.is_playing or not rat.is_following():
 			stand()
 		else:
 			var z := clampf(player.global_position.z, -45.0, 45.0)

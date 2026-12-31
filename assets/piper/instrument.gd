@@ -3,6 +3,7 @@ extends Node3D
 ## Play MIDI notes with a synthesized, looping reed tone. No input bindings here.
 @onready var voice: AudioStreamPlayer3D = $Voice
 var envelope: Tween
+var fatigue := 0.0
 
 
 func _ready() -> void:
@@ -33,6 +34,9 @@ func play_note(midi: int) -> void:
 		voice.play()
 	envelope.tween_property(voice, "pitch_scale", pitch, 0.035)
 	envelope.parallel().tween_property(voice, "volume_db", -8.0, 0.045).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if fatigue > 0.0:
+		for bend in [-0.012, 0.006, -0.009, 0.003]:
+			envelope.tween_property(voice, "pitch_scale", pitch * (1.0 + bend * fatigue), 0.095).set_trans(Tween.TRANS_SINE)
 
 
 func stop_note() -> void:

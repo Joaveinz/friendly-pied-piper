@@ -11,14 +11,25 @@ Walk up to a rat and it will look up. Sprinting or landing beside it can
 send it into hiding. Stand still and give it time to peek out before you
 lead it away.
 
-Blue paw signs mark hiding places under stalls, carts and fences. The two
+Blue paw signs mark hiding places under stalls, carts and fences. Play toward
+the opening to coax a hidden rat out. Solid walls block the tune. The two
 openings under the bakery connect the street to the courtyard. Play close to
 one end to draw nearby rats through from the other side. The Piper has to go
 around. Rats finish crossing even if you stop playing midway.
 
-Keep playing and stay close as you lead rats to the water. If you stop or
-outrun a rat, it settles nearby until you play within range again. Each rat
-scores once.
+Play within eight metres to get a rat's attention. Watch for a raised nose,
+then a tentative approach. A rat needs to come within five metres to start
+following. It trusts the tune twice as quickly within two metres.
+
+Rats follow your footsteps. A long line needs more room to turn, so pause
+after a corner and let the last few catch up. Lead them into the water until
+the tail of the line reaches the river. Each rat scores once.
+
+Watch the Piper's shoulders and listen for a wavering note. After twelve
+seconds he takes a two-second breath, then resumes if you keep holding the
+button. Release it early and rest for three seconds to recover fully. Rats
+keep their trust for three seconds out of earshot. After about ten seconds
+away, you'll need to win them over again.
 
 ## Run the game
 
@@ -48,6 +59,8 @@ godot --headless --fixed-fps 60 --script res://tests/pipe.gd
 godot --headless --fixed-fps 60 --script res://tests/neighbourhood.gd
 godot --headless --fixed-fps 60 --script res://tests/shelters.gd
 godot --headless --fixed-fps 60 --script res://tests/wary_rats.gd
+godot --headless --fixed-fps 60 --script res://tests/enchantment.gd
+godot --headless --fixed-fps 60 --script res://tests/breath.gd
 godot --headless --fixed-fps 60 --script res://tests/playthrough.gd
 ```
 
@@ -55,10 +68,12 @@ The gameplay test runs the menu, volume controls, rat following, river scoring,
 fall recovery, win screen and replay. The terrain test checks the ground, the
 paths to the river and that players cannot leave the valley. It takes about a minute.
 The pipe test covers the pipe, its tune and the idle rats. The neighbourhood test
-checks cover from the far bank and leads three rats along each river route.
+checks cover from the far bank and leads small and large groups through town.
 The shelter test checks the hiding places, both directions of the passage
 and the Piper's detour. The wary rat test covers walking, sprinting, landing,
-cover, river avoidance and recovery. The playthrough test wins the whole game
+cover, river avoidance and recovery. The enchantment test checks listening,
+approach, walls and openings. The breath test covers fatigue, recovery and
+how long rats remember the tune. The playthrough test wins the whole game
 with the real controls.
 
 The 3D view uses FSR with a default **Render Scale** of 67% on the town scene.

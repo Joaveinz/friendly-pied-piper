@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Lead three real followers down each road, including the loop back to the square.
+# Lead small and large groups down the roads, including the loop back to the square.
 const HIGH_STREET := [Vector2(2, 0), Vector2(23, 0), Vector2(31, -3), Vector2(41, -5)]
 const COURT := [Vector2(5, 8), Vector2(4, 16), Vector2(7, 20)]
 const SHORTCUT := [Vector2(15.5, 19.5), Vector2(15.5, 10), Vector2(5, 9)]
@@ -15,14 +15,17 @@ func _initialize():
 
 
 func run():
-	for route in [HIGH_STREET, COURT + SHORTCUT + COURT + ALLEY]:
+	var loop := COURT + SHORTCUT + COURT + ALLEY
+	for trip in [[3, HIGH_STREET], [3, loop], [6, loop]]:
+		var count: int = trip[0]
+		var route: Array = trip[1]
 		change_scene_to_file("res://scenes/Medieval_Town_1.tscn")
 		await scene_changed
 		player = current_scene.get_node("Player")
 		followers.clear()
 		for rat in get_nodes_in_group("rats"):
-			if followers.size() < 3:
-				rat.position = Vector3(followers.size() + 1, 0.6, 6)
+			if followers.size() < count:
+				rat.position = Vector3(followers.size() % 3 + 1, 0.6, 6 if followers.size() < 3 else 5)
 				rat.pause(2)
 				followers.append(rat)
 			elif rat.name != "Rat7": # Keep the level running after delivery.
@@ -32,19 +35,26 @@ func run():
 			quit(1)
 			return
 		Input.action_press("play_pipe")
-		for frame in 40: await physics_frame
+		for frame in 150: await physics_frame
+		if not followers.all(func(rat): return rat.is_following()):
+			push_error("All %d rats should be enchanted before departure" % count)
+			quit(1)
+			return
 		for point in route:
 			if not await lead_to(point):
+				quit(1)
+				return
+			if point == ALLEY[2] and not await check_tail():
 				quit(1)
 				return
 		Input.action_release("move_forward")
 		for frame in 120: await physics_frame
 		Input.action_release("play_pipe")
-		if current_scene.get_node("UserInterface/ScoreLabel").score != 3:
-			push_error("Failed to deliver three followers via %s" % [route])
+		if current_scene.get_node("UserInterface/ScoreLabel").score != count:
+			push_error("Failed to deliver %d followers via %s" % [count, route])
 			quit(1)
 			return
-		print("Three rats delivered via ", route)
+		print(count, " rats delivered via ", route)
 		unload_current_scene()
 		await create_timer(0.2).timeout
 	# Give the audio thread real time to release the last notes at fixed FPS.
@@ -66,17 +76,45 @@ func check_cover() -> bool:
 	return true
 
 
+func gaps() -> Array:
+	return followers.map(func(rat): return rat.flat_distance(player.position, rat.position))
+
+
+func check_tail() -> bool:
+	# Rats can overtake one another while avoiding collisions.
+	var distances := gaps()
+	var front: float = distances.min()
+	var tail: float = distances.max()
+	if followers.size() == 3:
+		if tail > 4.0:
+			push_error("Three rats should keep up on the straight, tail %.2f m behind" % tail)
+			return false
+		return true
+	Input.action_release("move_forward")
+	for frame in 100: await physics_frame
+	var caught_up: float = gaps().max()
+	print("Six rats: front %.2f m, tail %.2f m, tail after waiting %.2f m" % [front, tail, caught_up])
+	if tail <= 4.0 or tail < front + 2.0 or caught_up > tail - 1.0:
+		push_error("Expected a long procession to close up when waiting")
+		return false
+	return true
+
+
 func lead_to(point: Vector2) -> bool:
+	var waiting := false
 	for frame in 600:
 		await physics_frame
 		var offset := point - Vector2(player.position.x, player.position.z)
 		if offset.length() < 0.25:
 			return true
-		var wait_for_group := false
+		var furthest := 0.0
 		for rat in followers:
-			if is_instance_valid(rat) and rat.is_alive and rat.flat_distance(player.position, rat.position) > 4.0:
-				wait_for_group = true
-		if wait_for_group:
+			if not is_instance_valid(rat) or not rat.is_alive:
+				continue
+			furthest = maxf(furthest, rat.flat_distance(player.position, rat.position))
+		# Small groups should make the turns without stopping to regroup.
+		waiting = followers.size() > 3 and point != ALLEY[2] and furthest > (3.0 if waiting else 4.0)
+		if waiting:
 			Input.action_release("move_forward")
 		else:
 			player.twist_pivot.rotation.y = atan2(-offset.x, -offset.y)

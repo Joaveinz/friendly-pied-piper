@@ -4,7 +4,7 @@ var failures := 0
 
 
 func _initialize():
-	create_timer(30).timeout.connect(func(): quit(1))
+	create_timer(60).timeout.connect(func(): quit(1))
 	run.call_deferred()
 
 
@@ -101,14 +101,17 @@ func run():
 	var start = rat.position
 	var highest = start.y
 	Input.action_press("play_pipe")
-	for i in 90:
+	for i in 300:
 		await physics_frame
 		highest = maxf(highest, rat.position.y)
-	check(rat.is_inside_music_area and rat.position.z > start.z + 3, "Rat should follow")
+		if rat.is_following() and rat.position.z > start.z + 3:
+			break
+	check(rat.is_following() and rat.position.z > start.z + 3, "Rat should follow after approaching")
 	check(highest - start.y < 0.05, "Rat should stay on the ground")
 	player.position = Vector3(0, 2.5, -5)
-	for i in 30: await physics_frame
+	for i in 210: await physics_frame
 	check(not rat.is_inside_music_area and not rat.is_following(), "Rat should stop following")
+	Input.action_release("play_pipe")
 
 	rat.position = Vector3(42, -1.1, 0)
 	for i in 5: await physics_frame
@@ -121,13 +124,17 @@ func run():
 	# Guide a rat around the covered well and down the high street.
 	current_scene.get_node("Rat").position = Vector3(-4, 0.6, 0)
 	current_scene.get_node("Rat").pause(5)
+	player.position = Vector3(-4, 2.5, -2.5)
+	Input.action_press("play_pipe")
+	for i in 150: await physics_frame
+	check(current_scene.get_node("Rat").is_following(), "Earn trust before rounding the well")
 	for x in [1, 6, 11, 16, 21, 26, 31, 36, 41]:
-		player.position = Vector3(x, 2.5, 0)
-		for i in 160:
+		player.position = Vector3(x, 2.5, -2.5 if x == 1 else 0.0)
+		for i in 270:
 			await physics_frame
 			if not current_scene.has_node("Rat"):
 				break
-			if current_scene.get_node("Rat").position.x > x - 1.0:
+			if current_scene.get_node("Rat").position.x > x - 1.6:
 				break
 	check(not current_scene.has_node("Rat") and score.score >= 2, "Lure rat around the well to the river")
 	Input.action_release("play_pipe")

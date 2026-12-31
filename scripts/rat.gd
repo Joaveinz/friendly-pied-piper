@@ -1,16 +1,17 @@
 class_name TownRat
 extends CharacterBody3D
 
-enum State { PAUSE, DASH, FOLLOW, PASSAGE, ALERT, FLEE, HIDE, PEEK }
+enum State { PAUSE, DASH, FOLLOW, PASSAGE, ALERT, FLEE, HIDE, PEEK, LISTEN, APPROACH }
 
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
+@onready var usual_radius := nav_agent.radius
 @onready var model: Node3D = $Sketchfab_Scene
 @onready var root_node = $Sketchfab_Scene/Sketchfab_model/RAT_fbx/Object_2/RootNode
 @onready var player = get_parent().get_node_or_null("Player")
 @onready var animation_player = $Sketchfab_Scene/AnimationPlayer
 @onready var model_basis := model.basis
 
-## True while the rat is close enough to hear the pipe. It follows only if the pipe is also playing.
+## Overlap with the Piper's music area alone doesn't guarantee a clear sound path.
 @export var is_inside_music_area : bool = false
 @export var is_alive : bool = true
 ## Seconds to wait before wandering. Zero uses the usual random pause.
@@ -29,8 +30,19 @@ const MAX_FALL_TIME = 3.0
 const ALERT_DISTANCE = 4.0
 const SCARE_DISTANCE = 3.0
 const QUIET_TIME = 1.5
+const CHARM_TIME = 1.5
+const CURIOSITY = 0.3
+const APPROACH_SPEED = 1.5
+const CORNER_GRACE = 1.1
+const TRUST_GRACE = 3.0
+const FORGET_TIME = 10.0
+const CATCH_UP_SPEED = 5.2
 
 var state := State.PAUSE
+var hears_pipe := false
+var corner_time := 0.0
+var out_of_earshot := 0.0
+var enchantment := 0.0
 var home: Vector3
 var path := PackedVector3Array()
 var path_index := 0
@@ -68,7 +80,64 @@ func _ready() -> void:
 
 
 func is_following() -> bool:
-	return is_alive and is_inside_music_area and is_instance_valid(player) and player.is_playing and not is_frightened()
+	return is_alive and (hears_pipe or corner_time > 0.0) and enchantment >= 1.0 and not is_frightened()
+
+
+func has_sound_path(feet: Vector3) -> bool:
+	# Sound travels under carts and through the low bakery passage at rat height.
+	var ear: Vector3 = $HitBox.position
+	var query := PhysicsRayQueryParameters3D.create($HitBox.global_position, feet + ear)
+	var bodies: Array[RID] = [player.get_rid()]
+	for rat in get_tree().get_nodes_in_group("rats"):
+		bodies.append(rat.get_rid())
+	query.exclude = bodies
+	var space := get_world_3d().direct_space_state
+	if space.intersect_ray(query).is_empty():
+		return true
+	# A rat beside the mouth can also hear a song coming straight down the tunnel.
+	var entry := nearby_passage()
+	if not entry:
+		return false
+	query.from = entry.get_node("Entrance").global_position + ear
+	if not space.intersect_ray(query).is_empty():
+		return false
+	query.to = $HitBox.global_position
+	return space.intersect_ray(query).is_empty()
+
+
+func listen(delta: float) -> void:
+	var in_range := false
+	var clear := false
+	if is_instance_valid(player) and player.is_leading:
+		var feet: Vector3 = player.get_feet_position()
+		in_range = global_position.distance_to(feet) <= 8.0
+		clear = in_range and has_sound_path(feet)
+	hears_pipe = clear and player.is_playing
+	if not in_range:
+		corner_time = 0.0
+	elif not clear:
+		corner_time = maxf(0.0, corner_time - delta)
+	# A held breath preserves a clear trail, but silence still counts toward decay.
+	if not hears_pipe:
+		out_of_earshot += delta
+		if out_of_earshot > TRUST_GRACE:
+			var fading := minf(delta, out_of_earshot - TRUST_GRACE)
+			enchantment = maxf(0.0, enchantment - fading / (FORGET_TIME - TRUST_GRACE))
+		return
+	out_of_earshot = 0.0
+	if state == State.FLEE:
+		return
+	var distance := flat_distance(global_position, player.global_position)
+	if distance > 5.0:
+		# Curiosity draws the rat closer, but can't earn full trust at a distance.
+		if enchantment < CURIOSITY:
+			enchantment = minf(CURIOSITY, enchantment + delta * 0.5 / CHARM_TIME)
+	else:
+		enchantment = minf(1.0, enchantment + delta * (2.0 if distance <= 2.0 else 1.0) / CHARM_TIME)
+	if state == State.HIDE and enchantment >= CURIOSITY:
+		state_time = 0.0
+	if is_following():
+		corner_time = CORNER_GRACE
 
 
 func is_frightened() -> bool:
@@ -90,38 +159,59 @@ func _physics_process(delta):
 	state_time -= delta
 	var landed: bool = player_falling and is_instance_valid(player) and player.is_on_floor()
 	player_falling = is_instance_valid(player) and player.velocity.y < -2.5
+	listen(delta)
+	# Leave room to pass each other at a bend without steering the tail into cover.
+	nav_agent.radius = 0.32 if is_following() else usual_radius
 	# Finish the squeeze even if the pipe stops. Repathing inside the
 	# foundation would snap the route back onto the nearest street.
 	if state == State.PASSAGE and path_index < path.size() and state_time > 0.0:
 		nav_agent.velocity = path_direction() * SPEED
 		return
 	if is_following():
-		follow()
-	elif state in [State.FOLLOW, State.PASSAGE]:
+		follow(State.FOLLOW)
+	elif hears_pipe and not is_frightened():
+		if enchantment >= CURIOSITY:
+			follow(State.APPROACH)
+		else:
+			state = State.LISTEN
+			set_path([])
+			var offset: Vector3 = player.global_position - global_position
+			facing = atan2(offset.x, offset.z)
+	elif state in [State.LISTEN, State.APPROACH, State.FOLLOW, State.PASSAGE]:
 		home = global_position
 		dashes_left = 0
-		pause(randf_range(0.2, 0.8))
+		# Give the Piper time to rest before the procession wanders off.
+		pause(TRUST_GRACE - out_of_earshot if enchantment >= 1.0 else randf_range(0.2, 0.8))
 	else:
 		scurry(delta, landed)
 
 	var speed := dash_speed if state == State.DASH else SPEED
-	if state == State.PEEK:
-		speed = 1.5
+	if state in [State.PEEK, State.APPROACH]:
+		speed = APPROACH_SPEED
+	elif state == State.FOLLOW and not path.is_empty() and flat_distance(global_position, path[-1]) > 1.5:
+		speed = CATCH_UP_SPEED
 	nav_agent.velocity = path_direction() * speed
 
 
-func follow() -> void:
-	if state != State.FOLLOW:
-		state = State.FOLLOW
+func nearby_passage() -> Marker3D:
+	for entry in get_tree().get_nodes_in_group("rat_passages"):
+		if flat_distance(global_position, entry.get_node("Entrance").global_position) > 3.0:
+			continue
+		var exit_spot := entry.get_node(entry.get_meta("other_end"))
+		if flat_distance(player.global_position, exit_spot.get_node("Entrance").global_position) <= 3.0:
+			return entry
+	return null
+
+
+func follow(next_state: State) -> void:
+	if state != next_state:
+		state = next_state
 		state_time = 0.0
 	if state_time <= 0.0:
-		for entry in get_tree().get_nodes_in_group("rat_passages"):
-			if flat_distance(global_position, entry.get_node("Entrance").global_position) > 3.0:
-				continue
+		var entry := nearby_passage()
+		if entry:
 			var exit_spot := entry.get_node(entry.get_meta("other_end"))
 			var outside: Vector3 = exit_spot.get_node("Entrance").global_position
-			if flat_distance(player.global_position, outside) > 3.0:
-				continue
 			var route := path_to_shelter(entry)
 			if not route.is_empty():
 				route.append(exit_spot.global_position)
@@ -131,7 +221,11 @@ func follow() -> void:
 				state_time = path_length(route) / SPEED + 2.0
 				return
 		state_time = REPATH_TIME * randf_range(0.8, 1.2)
-		set_path(find_path(player.get_feet_position()))
+		var target: Vector3 = player.trail_target(self) if state == State.FOLLOW else player.get_feet_position()
+		set_path(find_path(target))
+		# The mesh can end at the bank. Finish the last stretch into the water.
+		if state == State.FOLLOW and hears_pipe and is_near_river(target):
+			path.append(target)
 
 
 func path_to_shelter(spot: Marker3D) -> PackedVector3Array:
@@ -193,6 +287,7 @@ func flee_to_shelter() -> bool:
 	if shortest == INF:
 		return false
 	state = State.FLEE
+	enchantment = 0.0
 	# Allow for other fleeing rats crossing this route on the way to cover.
 	state_time = shortest / SPEED + 2.0
 	dashes_left = 0
@@ -208,8 +303,15 @@ func scurry(delta: float, landed: bool) -> void:
 				flee_river()
 			if state == State.PAUSE:
 				return
+		elif state == State.FLEE and path_index > 0 and path_index < path.size() - 1:
+			# Avoidance can push a rat past a turn. Replan instead of doubling back.
+			var closest := Geometry3D.get_closest_point_to_segment(global_position, path[path_index - 1], path[path_index])
+			if flat_distance(global_position, closest) > 1.0:
+				var route := path_to_shelter(shelter)
+				if not route.is_empty() and river_exposure(route) == 0.0:
+					set_path(route)
 
-	if state not in [State.FLEE, State.PEEK]:
+	if state not in [State.FLEE, State.PEEK] and not hears_pipe:
 		react_to_player(landed)
 	if state == State.ALERT:
 		if state_time <= 0.0:
@@ -232,7 +334,7 @@ func scurry(delta: float, landed: bool) -> void:
 			set_path([shelter.get_node("Entrance").global_position])
 		return
 	if state == State.PEEK:
-		if state_time <= 0.0:
+		if state_time <= 0.0 or (hears_pipe and path_index >= path.size()):
 			home = global_position
 			pause(random_rest())
 		return
@@ -360,16 +462,13 @@ func set_path(new_path: PackedVector3Array) -> void:
 func path_direction() -> Vector3:
 	if state == State.PAUSE:
 		return Vector3.ZERO
-	if state == State.FOLLOW and flat_distance(global_position, player.global_position) < STOP_DISTANCE:
+	if state in [State.APPROACH, State.FOLLOW] and flat_distance(global_position, player.global_position) < STOP_DISTANCE:
 		return Vector3.ZERO
 	while path_index < path.size() and flat_distance(global_position, path[path_index]) < WAYPOINT_DISTANCE:
 		path_index += 1
 	var target := global_position
 	if path_index < path.size():
 		target = path[path_index]
-	elif state == State.FOLLOW:
-		# The mesh can end at the bank, so the last stretch goes straight for the player.
-		target = player.global_position
 	var direction := target - global_position
 	direction.y = 0
 	return direction.normalized()
@@ -390,7 +489,7 @@ func _on_navigation_agent_3d_velocity_computed(safe_velocity):
 	if not is_alive:
 		return
 	var delta := get_physics_process_delta_time()
-	if state in [State.PAUSE, State.ALERT, State.HIDE] or (state == State.PEEK and path_index >= path.size()):
+	if state in [State.PAUSE, State.ALERT, State.HIDE, State.LISTEN] or (state == State.PEEK and path_index >= path.size()):
 		safe_velocity = Vector3.ZERO
 	safe_velocity.y = velocity.y
 	velocity = velocity.move_toward(safe_velocity, ACCELERATION * delta)
@@ -413,6 +512,10 @@ func animate(delta: float) -> void:
 	var nose_up := sniff * (0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.03)) if state == State.PAUSE else 0.0
 	if state in [State.ALERT, State.PEEK]:
 		nose_up = 0.5
+	elif state == State.LISTEN or (state == State.HIDE and hears_pipe):
+		nose_up = 0.65
+	elif state == State.APPROACH:
+		nose_up = 0.25
 	var right := Vector3.RIGHT.rotated(Vector3.UP, root_node.rotation.y)
 	var target := tilt * Basis(right, -nose_up) * model_basis
 	model.basis = model.basis.orthonormalized().slerp(target.orthonormalized(), minf(delta * 12.0, 1.0))
@@ -420,6 +523,7 @@ func animate(delta: float) -> void:
 
 func drown(surface_y: float) -> void:
 	is_alive = false
+	hears_pipe = false
 	remove_from_group("rats")
 	add_to_group("drowning")
 	set_physics_process(false)

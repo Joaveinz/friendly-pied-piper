@@ -100,9 +100,11 @@ func run():
 	var carried_height: float = pipe.position.y
 	check(carried_height < 1.3, "Carry the pipe below chest height while silent")
 	Input.action_press("play_pipe")
-	await wait(1.5)
+	await wait(0.6)
 	check(pipe.position.y > carried_height + 0.3, "Raise the pipe to the lips")
-	check(player.is_playing and rat.is_following() and voice.playing, "Following should start while in range")
+	check(player.is_playing and not rat.is_following() and voice.playing, "Listen before following")
+	await wait(4)
+	check(rat.is_following(), "Earn trust after approaching")
 	check(rat.position.distance_to(player.get_feet_position()) < 5, "Rat should approach the piper")
 	check(music.volume_db < volume - 10, "Music should duck")
 	check(is_zero_approx(hint.modulate.a), "Hint should hide after use")
@@ -126,13 +128,18 @@ func run():
 
 	# Loop three times and stop on a sounding note.
 	var loops := [0]
-	var last_index := [0]
+	var last_index := [-1]
 	tune.note_started.connect(func(_midi):
-		if tune.index < last_index[0]: loops[0] += 1
+		# A restart after a short phrase must not count as a full loop.
+		if tune.index == 0 and last_index[0] == tune.TUNE.size() - 2:
+			loops[0] += 1
 		last_index[0] = tune.index)
 	Input.action_press("play_pipe")
-	await wait(72)
-	check(loops[0] == 3 and voice.playing, "Tune should loop: %d" % loops[0])
+	for frame in 90 * 60:
+		await physics_frame
+		if loops[0] == 3 and tune.sounding and voice.playing:
+			break
+	check(loops[0] == 3 and tune.sounding and voice.playing, "Tune should loop: %d" % loops[0])
 	Input.action_release("play_pipe")
 	await wait(0.5)
 	check(not voice.playing and not tune.sounding, "No stuck note after looping")

@@ -14,6 +14,7 @@ const FOREARM_TWIST = 0.6
 
 ## 0 = carried at the side, 1 = at the lips.
 var raise := 0.0
+var fatigue := 0.0
 ## How many finger holes are covered, counted from the mouthpiece. Drives the fingers.
 var covered_holes := 6
 
@@ -47,6 +48,13 @@ func _process_modification_with_delta(delta: float) -> void:
 	to_model = pipe.get_parent().global_transform.affine_inverse() * skeleton.global_transform
 	from_model = to_model.affine_inverse()
 	var weight := smoothstep(0.0, 1.0, raise)
+
+	# Lift the collarbones before solving the arms back to the pipe.
+	if fatigue > 0.0:
+		for side in arms:
+			var shoulder := skeleton.get_bone_parent(arms[side][0])
+			var lift := 0.4 if side == "Left" else -0.4
+			set_bone_basis(shoulder, Basis(Vector3.BACK, lift * fatigue * weight) * get_bone(shoulder).basis)
 
 	var left_hand := get_bone(arms.Left[2])
 	var right_hand := get_bone(arms.Right[2])

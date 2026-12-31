@@ -43,7 +43,7 @@ func run():
 	check(rat.state == TownRat.State.ALERT and rat.position.distance_to(rat.home) < 0.2, "Walk up to the first rat")
 	check(rat.model.basis.y.dot(Vector3.UP) < 0.95, "Alert rat lifts its nose")
 	Input.action_press("play_pipe")
-	await wait_for(TownRat.State.FOLLOW, 22)
+	await wait_for(TownRat.State.FOLLOW, 150)
 	Input.action_release("play_pipe")
 	for frame in 5: await physics_frame
 
@@ -61,7 +61,7 @@ func run():
 	for frame in 45: await physics_frame
 	check(player.is_playing and rat.is_inside_music_area and not rat.is_following(), "Frightened rat stays under cover")
 	await wait_for(TownRat.State.PEEK, 60)
-	await wait_for(TownRat.State.FOLLOW, 100)
+	await wait_for(TownRat.State.FOLLOW, 300)
 	check(rat.position.distance_to(under_cover) > 0.6, "Steps outside before following again")
 	Input.action_release("play_pipe")
 	for frame in 5: await physics_frame

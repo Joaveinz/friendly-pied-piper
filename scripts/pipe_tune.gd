@@ -34,12 +34,13 @@ var time_left := 0.0
 var sounding := false
 
 
-func start() -> void:
+func start(resuming := false) -> void:
 	if is_playing:
 		return
 	is_playing = true
-	index = -1
-	beat = 0
+	if not resuming:
+		index = -1
+		beat = 0
 	time_left = 0.0
 	advance()
 

@@ -10,15 +10,25 @@ const JUMP_VELOCITY = 4.5
 const ANGULAR_ACCELERATION = 10
 const RAISE_TIME = 0.3
 const LOWER_TIME = 0.4
+const PLAY_TIME = 12.0
+const BREATH_TIME = 2.0
+const REST_TIME = 3.0
 const MUSIC_DUCK_DB = -14.0
+const FOOTSTEP_TIME = 0.16
+const TRAIL_SIZE = 9
 
 static var hint_dismissed := false
 
 ## Falling below this height returns the player to the starting position.
 @export var fall_height := -5.0
 
-## True while the tune is sounding. Rats in the music area follow only then.
+## A held breath keeps the procession moving, but earns no trust.
 var is_playing := false
+var is_leading := false
+var air := PLAY_TIME
+var breath_left := 0.0
+var footsteps: Array[Vector3] = []
+var step_time := 0.0
 var is_pointer_released := false
 # Seconds the button must stay up before it can start the tune.
 var play_lock := 0.01
@@ -75,15 +85,37 @@ func _process(delta):
 	if not is_pressed:
 		play_lock = maxf(play_lock - delta, 0.0)
 	var wants_to_play := is_pressed and play_lock == 0.0 and not is_pointer_released
-	pipe_pose.raise = move_toward(pipe_pose.raise, float(wants_to_play), delta / (RAISE_TIME if wants_to_play else LOWER_TIME))
-	set_playing(wants_to_play and pipe_pose.raise == 1.0)
+	update_breath(delta, wants_to_play)
+	var raising := wants_to_play and breath_left <= RAISE_TIME
+	pipe_pose.raise = move_toward(pipe_pose.raise, float(raising), delta / (RAISE_TIME if raising else LOWER_TIME))
+	set_playing(raising and pipe_pose.raise == 1.0 and breath_left == 0.0, wants_to_play)
 
-func set_playing(value: bool) -> void:
+func update_breath(delta: float, wants_to_play: bool) -> void:
+	if breath_left > 0.0:
+		breath_left = maxf(0.0, breath_left - delta)
+		if breath_left == 0.0:
+			air = PLAY_TIME
+	elif is_playing:
+		air = maxf(0.0, air - delta)
+		if air == 0.0:
+			breath_left = BREATH_TIME
+	elif not wants_to_play and pipe_pose.raise == 0.0:
+		# Only recover with the pipe down, so quick taps can't refill it.
+		air = minf(PLAY_TIME, air + delta * PLAY_TIME / (REST_TIME - LOWER_TIME))
+	pipe_pose.fatigue = breath_left / BREATH_TIME if breath_left > 0.0 else 1.0 - smoothstep(0.0, 3.0, air)
+	pipe_tune.instrument.fatigue = pipe_pose.fatigue
+
+func set_playing(value: bool, held := false) -> void:
+	var was_leading := is_leading
+	is_leading = value or (was_leading and held)
+	if was_leading and not is_leading:
+		footsteps.clear()
+		step_time = 0.0
 	if value == is_playing:
 		return
 	is_playing = value
 	if is_playing:
-		pipe_tune.start()
+		pipe_tune.start(was_leading)
 		dismiss_hint()
 	else:
 		pipe_tune.stop()
@@ -92,6 +124,17 @@ func set_playing(value: bool) -> void:
 
 func get_feet_position() -> Vector3:
 	return $HitBox.global_position + Vector3.DOWN * $HitBox.shape.height * 0.5
+
+func trail_target(follower: TownRat) -> Vector3:
+	if footsteps.is_empty():
+		return get_feet_position()
+	var index := 0
+	for rat in get_tree().get_nodes_in_group("rats"):
+		if rat == follower:
+			break
+		if rat.is_following():
+			index += 1
+	return footsteps[mini(index, footsteps.size() - 1)]
 
 # Prefers a player in the "music" group, then any non-positional player beside this node.
 func find_level_music() -> void:
@@ -121,6 +164,7 @@ func _physics_process(delta):
 	camera_arm.spring_length = lerpf(camera_arm.spring_length, zoom_target, 1.0 - exp(-12.0 * delta))
 	if global_position.y < fall_height:
 		global_position = spawn_position
+		footsteps.clear()
 		velocity = Vector3.ZERO
 		reset_physics_interpolation()
 		return
@@ -135,9 +179,9 @@ func _physics_process(delta):
 
 	var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction = (twist_pivot.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	var sprinting := Input.is_action_pressed("sprint") and pipe_pose.raise == 0.0
+	var sprinting := Input.is_action_pressed("sprint") and pipe_pose.raise == 0.0 and not is_leading
 	var speed := RUN_SPEED if sprinting else SPEED
-	if is_playing:
+	if is_leading:
 		speed = TownRat.SPEED
 	if direction:
 		velocity.x = direction.x * speed
@@ -156,7 +200,15 @@ func _physics_process(delta):
 	twist_input = 0
 	pitch_input = 0
 	update_animation_parameters(sprinting, delta)
-	move_and_slide()	
+	move_and_slide()
+	# Sampling even at rest brings the tail up to the Piper when he waits.
+	if is_leading:
+		step_time -= delta
+		if step_time <= 0.0:
+			step_time += FOOTSTEP_TIME
+			footsteps.push_front(get_feet_position())
+			if footsteps.size() > TRAIL_SIZE:
+				footsteps.pop_back()
 	
 func _input(event):
 	if event.is_action_pressed("ui_cancel"):
