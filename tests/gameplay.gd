@@ -40,6 +40,9 @@ func run():
 	var player = current_scene.get_node("Player")
 	var spawn = player.position
 	var score = current_scene.get_node("UserInterface/ScoreLabel")
+	check(is_equal_approx(current_scene.integrated_scale(Vector2i(2880, 1800)), 1600.0 / 2880.0), "Scale the 16:9 game on a tall display")
+	check(is_equal_approx(current_scene.integrated_scale(Vector2i(1920, 1080)), current_scene.render_scale), "Keep the configured scale on smaller displays")
+	check(is_equal_approx(current_scene.integrated_scale(Vector2i(3840, 2160)), 0.5), "Keep at least half resolution at 4K")
 	var rat = current_scene.get_node("Rat3")
 	for i in 30: await physics_frame
 	check(get_node_count_in_group("rats") == 10 and score.score == 0, "New game")

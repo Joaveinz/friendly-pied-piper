@@ -61,9 +61,10 @@ and the Piper's detour. The wary rat test covers walking, sprinting, landing,
 cover, river avoidance and recovery. The playthrough test wins the whole game
 with the real controls.
 
-The 3D view renders at 67% and is upscaled with FSR to keep integrated GPUs smooth.
-Raise **Render Scale** on the town scene's root for a sharper image. Scaling only
-the game viewport keeps Terrain3D's picking viewport at its native resolution.
+The 3D view uses FSR with a default **Render Scale** of 67% on the town scene.
+On integrated graphics the game targets 1600×900 internally, between 50% and
+the configured scale. It uses FXAA and two shadow cascades out to 55 metres.
+The interface and Terrain3D's picking viewport keep their native resolution.
 
 The project uses Jolt Physics for reliable movement along wall corners. Restart
 Godot after switching from an older version of the project so it loads Jolt and
