@@ -13,6 +13,8 @@ const HOUSE := Vector3(6, 6, 6)
 const SHOP := Vector3(4, 6, 6)
 const HALL := Vector3(8, 6, 8)
 const TOWER := Vector3(4, 12, 4)
+const GAP := 1.2
+const CLEARANCE := 0.56
 
 var modules: Node3D
 var market := Node3D.new()
@@ -41,8 +43,11 @@ func _initialize():
 	build_stall("Greengrocer", Color("266863"), Color("84ad38"))
 	build_stall("Harvest", Color("d18a2b"), Color("e38321"))
 	part("Prop_Wagon", Vector3(0, 0, 1.12))
+	paw_mark(Vector3(0, 0.82, -2.015), PI)
 	save_mesh("Wagon")
+	build_fence()
 	place_market()
+	place_courtyard()
 	var scene := PackedScene.new()
 	assert(scene.pack(market) == OK)
 	assert(ResourceSaver.save(scene, DIR + "market.tscn") == OK)
@@ -149,7 +154,19 @@ func build_house(label: String, size: Vector3, plaster: String, roof: String, st
 			for column in columns:
 				var pos := Vector3(1 - width / 2 + 2 * column, base, 0)
 				var outside := column == 0 or column == columns - 1
-				if level == 0 and side == 0 and column == (columns - 1) / 2:
+				if label == "BakerPassage" and level == 0 and ((side == 0 and column == 0) or (side == 2 and column == 2)):
+					# Shorten the two wall panels above the actual opening.
+					var stretch := Vector3(1, 1 - CLEARANCE / 3, 1)
+					var sill := pos + Vector3.UP * CLEARANCE
+					part(wall + ("Window_Wide_Round" if side == 0 else "Straight"), sill, 0, stretch)
+					if side == 0:
+						part("Window_Wide_Round1", sill + Vector3.BACK * 0.01, 0, stretch)
+					for jamb in [-1, 1]:
+						for row in 3:
+							beam(pos + Vector3(jamb * 0.8, (row + 0.5) * CLEARANCE / 3, 0.02), Vector3(0.4, CLEARANCE / 3 - 0.01, 0.37), Color("a69680"))
+					beam(sill + Vector3(0, 0.09, 0.13), Vector3(1.68, 0.18, 0.23), CHESTNUT)
+					paw_mark(sill + Vector3(0, 0.14, 0.27))
+				elif level == 0 and side == 0 and column == (columns - 1) / 2:
 					part(wall + "Door_Round", pos)
 					part("DoorFrame_Round_Brick" if stone else "DoorFrame_Round_WoodDark", pos)
 					part("Door_4_Round" if style % 2 == 0 else "Door_1_Round", pos + Vector3(-0.51, 0, -0.07))
@@ -188,6 +205,10 @@ func build_house(label: String, size: Vector3, plaster: String, roof: String, st
 					beam(Vector3(x, 5.36, 0.26), Vector3(0.45, 0.45, 0.03), BRASS, Basis(Vector3.BACK, PI / 4))
 					beam(Vector3(x, 4.43, 0.26), Vector3(0.87, 0.09, 0.03), BRASS)
 	frame = Transform3D.IDENTITY
+	if label == "BakerPassage":
+		for side in [-1, 1]:
+			beam(Vector3(-2 + side * 0.7, CLEARANCE / 2, 0), Vector3(0.2, CLEARANCE, 6), Color("625846"))
+		beam(Vector3(-2, CLEARANCE + 0.05, 0), Vector3(GAP, 0.1, 6))
 	if tower:
 		part("Roof_Tower_RoundTiles", Vector3(0, size.y, 0))
 	else:
@@ -291,6 +312,29 @@ func build_waymarker():
 	save_mesh("RiverSign")
 
 
+func paw_mark(at: Vector3, yaw := 0.0):
+	var turn := Basis(Vector3.UP, yaw)
+	var normal := turn.z
+	beam(at, Vector3(0.37, 0.28, 0.05), Color("214459"), turn)
+	drum(at + turn * Vector3(0, -0.045, 0.03), 0.063, 0.02, BRASS, normal)
+	for toe in [-1, 0, 1]:
+		drum(at + turn * Vector3(toe * 0.085, 0.079 - absf(toe) * 0.037, 0.03), 0.032, 0.02, IVORY, normal)
+
+
+func build_fence():
+	frame.origin.z = 0.31
+	for x in [-1.32, 1.32]:
+		beam(Vector3(x, 0.75, 0), Vector3(0.16, 1.5, 0.18))
+	for h in [0.65, 1.16]:
+		beam(Vector3(0, h, 0), Vector3(2.72, 0.16, 0.14), CHESTNUT)
+	for i in range(-6, 7):
+		var bottom := CLEARANCE if absi(i) <= 3 else 0.05
+		beam(Vector3(i * 0.2, (1.35 + bottom) / 2, 0.11), Vector3(0.17, 1.35 - bottom, 0.08), OAK if i % 2 else CHESTNUT)
+	beam(Vector3(0, 0.61, -0.35), Vector3(1.2, 0.1, 0.76))
+	paw_mark(Vector3(0, 0.73, 0.17))
+	save_mesh("Fence")
+
+
 func build_stall(label: String, stripe: Color, fruit: Color):
 	for x in [-1.52, 1.52]:
 		for z in [-0.78, 0.78]:
@@ -307,7 +351,13 @@ func build_stall(label: String, stripe: Color, fruit: Color):
 			beam(Vector3(x, 2.08, side * 1.1), Vector3(0.33, 0.2, 0.048), cloth)
 			drum(Vector3(x, 1.99, side * 1.1), 0.164, 0.043, cloth, Vector3.BACK)
 	for i in 6:
-		beam(Vector3(0, 0.1 + i * 0.133, 0.4), Vector3(3, 0.127, 0.78), CHESTNUT * randf_range(0.75, 1.05))
+		var wood := CHESTNUT * randf_range(0.75, 1.05)
+		for x in [-1.05, 1.05]:
+			beam(Vector3(x, 0.1 + i * 0.133, 0.4), Vector3(0.9, 0.127, 0.78), wood)
+		if i >= 4:
+			beam(Vector3(0, 0.1 + i * 0.133, 0.4), Vector3(GAP, 0.127, 0.78), wood)
+	beam(Vector3(0, 0.29, -0.04), Vector3(GAP, 0.58, 0.08))
+	paw_mark(Vector3(0, 0.71, 0.82))
 	for x in [-0.94, 0, 0.94]:
 		beam(Vector3(x, 0.86, 0.4), Vector3(0.92, 0.15, 0.78), OAK)
 		for side in [-1, 1]:
@@ -331,7 +381,7 @@ func place(item: Node3D, at: Vector3, yaw: float):
 	item.rotation.y = deg_to_rad(yaw)
 
 
-func solid(label: String, x: float, z: float, yaw: float, size: Vector3, factor := 1.0):
+func solid(label: String, x: float, z: float, yaw: float, size := Vector3.ZERO, factor := 1.0) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = label
 	place(body, Vector3(x, 0, z), yaw)
@@ -347,14 +397,65 @@ func solid(label: String, x: float, z: float, yaw: float, size: Vector3, factor 
 	visual.scale = Vector3.ONE * factor
 	body.add_child(visual)
 	visual.owner = market
+	if size != Vector3.ZERO:
+		box_collider(body, size * factor, Vector3.UP * size.y * factor / 2)
+	return body
+
+
+func box_collider(body: StaticBody3D, size: Vector3, center: Vector3):
 	var collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = size * factor
+	box.size = size
 	collision.shape = box
-	collision.position.y = box.size.y / 2
+	collision.position = center
 	collision.name = "Collision"
-	body.add_child(collision)
+	body.add_child(collision, true)
 	collision.owner = market
+
+
+func shelter(body: StaticBody3D, opening: Vector3, side: int, label := "Shelter") -> Marker3D:
+	var spot := Marker3D.new()
+	spot.name = label
+	body.add_child(spot)
+	spot.owner = market
+	spot.add_to_group("rat_shelters", true)
+	spot.position = opening - Vector3.BACK * side * 0.52
+	spot.rotation.y = PI if side < 0 else 0.0
+	var entrance := Marker3D.new()
+	entrance.name = "Entrance"
+	spot.add_child(entrance)
+	entrance.owner = market
+	entrance.position.z = 1.35
+	return spot
+
+
+func sheltered_prop(label: String, x: float, z: float, yaw: float, size: Vector3, side := 1):
+	var body := solid(label, x, z, yaw)
+	var height := 0.44 if label == "Wagon" else CLEARANCE
+	var width := (size.x - GAP) / 2
+	for edge in [-1, 1]:
+		box_collider(body, Vector3(width, size.y, size.z), Vector3(edge * (GAP + width) / 2, size.y / 2, 0))
+	box_collider(body, Vector3(GAP, size.y - height, size.z), Vector3(0, (size.y + height) / 2, 0))
+	box_collider(body, Vector3(GAP, height, size.z - 0.86), Vector3(0, height / 2, -side * 0.43))
+	shelter(body, Vector3.BACK * side * size.z / 2, side)
+
+
+func wagon(x: float, z: float, yaw: float):
+	sheltered_prop("Wagon", x, z, yaw, Vector3(1.92, 1.45, 3.8), -1)
+
+
+func bakery():
+	build_house("BakerPassage", HOUSE, "ffdfae", "b49680", 2)
+	var body := solid("BakerPassage", 11, 14.3, 185)
+	body.name = "Baker3"
+	box_collider(body, Vector3(0.4, 6, 6), Vector3(-2.8, 3, 0))
+	box_collider(body, Vector3(4.4, 6, 6), Vector3(0.8, 3, 0))
+	box_collider(body, Vector3(GAP, 6 - CLEARANCE, 6), Vector3(-2, 3 + CLEARANCE / 2, 0))
+	var street := shelter(body, Vector3(-2, 0, 3), 1, "Street")
+	var court := shelter(body, Vector3(-2, 0, -3), -1, "Court")
+	for end in [street, court]:
+		end.add_to_group("rat_passages", true)
+		end.set_meta("other_end", end.get_path_to(court if end == street else street))
 
 
 func place_market():
@@ -372,7 +473,6 @@ func place_market():
 	solid("Tanner", 13.7, 5.8, -91, HOUSE)
 	solid("Dyer", -9.5, 14.6, 177, HOUSE)
 	solid("Glover", -2.2, 14.7, 180, SHOP)
-	solid("Baker", 11, 14.3, 185, HOUSE)
 	solid("Weaver", 19.2, 14.8, 183, SHOP)
 	for lot in [[-20.5, 5.6, 92], [21, 5.4, -88], [-18.9, 14, 182], [20.8, -5, -81]]:
 		solid("Stylized Hut01", lot[0], lot[1], lot[2], Vector3(6, 5, 5.6), 0.91)
@@ -381,7 +481,13 @@ func place_market():
 	pennants.name = "Pennants"
 	pennants.mesh = load(DIR + "Pennants.res")
 	place(pennants, Vector3.ZERO, 0)
-	solid("RiverSign", 6.5, -2.35, -30, Vector3(0.2, 2.82, 0.2))
+	river_sign(6.5, -2.35, -30)
+	place_stalls()
+	bakery()
+
+
+func river_sign(x: float, z: float, yaw: float):
+	var post := solid("RiverSign", x, z, yaw, Vector3(0.2, 2.82, 0.2))
 	var sign_text := Label3D.new()
 	sign_text.name = "River"
 	sign_text.text = "RIVER"
@@ -390,15 +496,18 @@ func place_market():
 	sign_text.modulate = IVORY
 	sign_text.outline_size = 0
 	sign_text.double_sided = false
-	market.get_node("RiverSign").add_child(sign_text)
+	post.add_child(sign_text)
 	sign_text.owner = market
 	sign_text.position = Vector3(-0.08, 2.34, 0.102)
+
+
+func place_stalls():
 	var stall := Vector3(3.32, 2.25, 1.72)
-	solid("Orchard", -6.9, -4.5, 65, stall)
-	solid("Greengrocer", 7.2, -4.8, -59, stall)
-	solid("Harvest", -7.15, 4.9, 103, stall)
-	solid("Wagon", 8.1, 5.9, 17, Vector3(1.92, 1.45, 3.8))
-	solid("Wagon", -13, 9.4, 89, Vector3(1.92, 1.45, 3.8))
+	sheltered_prop("Orchard", -6.9, -4.5, 65, stall)
+	sheltered_prop("Greengrocer", 7.2, -4.8, -59, stall)
+	sheltered_prop("Harvest", -7.15, 4.9, 103, stall)
+	wagon(8.1, 5.9, 17)
+	wagon(-13, 9.4, 89)
 	for spot in [[-7.8, -8, 30], [6.4, -8, -25], [-8.3, 8.1, 135], [8.9, 9, -140], [16, -2.26, 0], [-16, 2.45, 180]]:
 		solid("Streetlamp01", spot[0], spot[1], spot[2], Vector3(0.46, 3.4, 0.46), 0.84)
 	for spot in [[-4.6, -8.45, 0], [1.55, -8.35, 0], [3, 9.6, 180], [-9.3, 3.9, 90]]:
@@ -406,3 +515,42 @@ func place_market():
 	for spot in [[-8.45, -2.65], [-6.95, 2.4], [8.35, -2.46], [9.45, 3.4], [-11.8, -9.6], [11, -10.6], [19.4, -9.6], [-13.3, 12.5], [16.9, 12.4], [-18.8, -8.5], [1.35, 12.3]]:
 		solid("Barrel03", spot[0], spot[1], randf_range(0, 90), Vector3(0.77, 1, 0.77))
 		solid("Box01", spot[0] + 0.89, spot[1] + 0.1, randf_range(-12, 12), Vector3(0.82, 0.76, 0.82))
+
+
+func place_courtyard():
+	# The back of the bakery opens onto the court. Leave the gap to its
+	# east clear for a shortcut from the south cross street.
+	solid("Glover", -2.6, 22.3, 83, SHOP)
+	solid("Dyer", 4.4, 26.9, 179, HOUSE)
+	solid("Baker", 11.4, 27.1, 184, HOUSE)
+	solid("Weaver", 18.3, 24.8, 177, SHOP)
+	solid("Tanner", 25.9, 16.9, -83, HOUSE)
+	solid("Glover", 25.8, 27.1, -96, SHOP)
+	solid("Bench01", 5.4, 23.2, 180, Vector3(2.35, 0.69, 0.65))
+	wagon(12.8, 22.8, 86)
+	sheltered_prop("Fence", 7.85, 23.45, 180, Vector3(2.8, 1.5, 0.92))
+	sheltered_prop("Fence", 1.0, 20.4, 90, Vector3(2.8, 1.5, 0.92))
+	solid("Barrel03", 1.4, 21.9, 15, Vector3(0.77, 1, 0.77))
+	for spot in [Vector2(0.9, 18.8), Vector2(15.9, 21.6), Vector2(28.3, 20.5)]:
+		solid("Streetlamp01", spot.x, spot.y, 0, Vector3(0.46, 3.4, 0.46), 0.84)
+	river_sign(11.4, 17.9, -28)
+
+	# A low, sagging line of linen between upstairs windows.
+	for i in 8:
+		var t := i - 3.5
+		var height := 4.22 + 0.044 * t * t
+		var line := Vector3(10, height, 20.7 + t)
+		var tilt := Basis(Vector3.RIGHT, -0.088 * t)
+		beam(line, Vector3(0.025, 0.025, 1.06), OAK, tilt)
+		if i in [0, 7]: continue
+		var length := 1.05 if i % 2 else 0.72
+		var cloth := [IVORY, Color("558f99"), Color("ba583e")][i % 3] as Color
+		beam(line - tilt.y * length / 2, Vector3(0.035, length, 0.84), cloth, tilt)
+		beam(line - tilt.y * (length - 0.08), Vector3(0.04, 0.04, 0.84), IVORY if i % 3 else CHESTNUT, tilt)
+		for side in [-1, 1]:
+			beam(line + tilt.z * 0.35 * side, Vector3(0.06, 0.12, 0.04), CHESTNUT, tilt)
+	save_mesh("Laundry")
+	var laundry := MeshInstance3D.new()
+	laundry.name = "Laundry"
+	laundry.mesh = load(DIR + "Laundry.res")
+	place(laundry, Vector3.ZERO, 0)

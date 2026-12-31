@@ -1,7 +1,7 @@
 class_name TownRat
 extends CharacterBody3D
 
-enum State { PAUSE, DASH, FOLLOW }
+enum State { PAUSE, DASH, FOLLOW, PASSAGE, ALERT, FLEE, HIDE, PEEK }
 
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
 @onready var model: Node3D = $Sketchfab_Scene
@@ -13,6 +13,8 @@ enum State { PAUSE, DASH, FOLLOW }
 ## True while the rat is close enough to hear the pipe. It follows only if the pipe is also playing.
 @export var is_inside_music_area : bool = false
 @export var is_alive : bool = true
+## Seconds to wait before wandering. Zero uses the usual random pause.
+@export var initial_pause := 0.0
 
 const SPEED = 4.0
 const ACCELERATION = 30.0
@@ -24,6 +26,9 @@ const STOP_DISTANCE = 0.7
 const WAYPOINT_DISTANCE = 0.4
 const REPATH_TIME = 0.2
 const MAX_FALL_TIME = 3.0
+const ALERT_DISTANCE = 4.0
+const SCARE_DISTANCE = 3.0
+const QUIET_TIME = 1.5
 
 var state := State.PAUSE
 var home: Vector3
@@ -39,6 +44,8 @@ var fall_time := 0.0
 var facing := 0.0
 var sniff := 0.0
 var river_shape := BoxShape3D.new()
+var player_falling := false
+var shelter: Marker3D
 
 
 func _ready() -> void:
@@ -50,6 +57,8 @@ func _ready() -> void:
 		add_collision_exception_with(player)
 		player.add_collision_exception_with(self)
 	home = global_position
+	if initial_pause > 0.0:
+		pause(initial_pause)
 	# The agent only handles avoidance here, but it reports no velocity until it has a target.
 	nav_agent.target_position = home
 	facing = randf_range(-PI, PI)
@@ -59,7 +68,11 @@ func _ready() -> void:
 
 
 func is_following() -> bool:
-	return is_alive and is_inside_music_area and is_instance_valid(player) and player.is_playing
+	return is_alive and is_inside_music_area and is_instance_valid(player) and player.is_playing and not is_frightened()
+
+
+func is_frightened() -> bool:
+	return state in [State.FLEE, State.HIDE, State.PEEK]
 
 
 func _physics_process(delta):
@@ -75,16 +88,25 @@ func _physics_process(delta):
 			pause(1.0)
 
 	state_time -= delta
+	var landed: bool = player_falling and is_instance_valid(player) and player.is_on_floor()
+	player_falling = is_instance_valid(player) and player.velocity.y < -2.5
+	# Finish the squeeze even if the pipe stops. Repathing inside the
+	# foundation would snap the route back onto the nearest street.
+	if state == State.PASSAGE and path_index < path.size() and state_time > 0.0:
+		nav_agent.velocity = path_direction() * SPEED
+		return
 	if is_following():
 		follow()
-	elif state == State.FOLLOW:
+	elif state in [State.FOLLOW, State.PASSAGE]:
 		home = global_position
 		dashes_left = 0
 		pause(randf_range(0.2, 0.8))
 	else:
-		scurry(delta)
+		scurry(delta, landed)
 
-	var speed := 0.0 if state == State.PAUSE else (SPEED if state == State.FOLLOW else dash_speed)
+	var speed := dash_speed if state == State.DASH else SPEED
+	if state == State.PEEK:
+		speed = 1.5
 	nav_agent.velocity = path_direction() * speed
 
 
@@ -93,11 +115,91 @@ func follow() -> void:
 		state = State.FOLLOW
 		state_time = 0.0
 	if state_time <= 0.0:
+		for entry in get_tree().get_nodes_in_group("rat_passages"):
+			if flat_distance(global_position, entry.get_node("Entrance").global_position) > 3.0:
+				continue
+			var exit_spot := entry.get_node(entry.get_meta("other_end"))
+			var outside: Vector3 = exit_spot.get_node("Entrance").global_position
+			if flat_distance(player.global_position, outside) > 3.0:
+				continue
+			var route := path_to_shelter(entry)
+			if not route.is_empty():
+				route.append(exit_spot.global_position)
+				route.append(outside)
+				set_path(route)
+				state = State.PASSAGE
+				state_time = path_length(route) / SPEED + 2.0
+				return
 		state_time = REPATH_TIME * randf_range(0.8, 1.2)
 		set_path(find_path(player.get_feet_position()))
 
 
-func scurry(delta: float) -> void:
+func path_to_shelter(spot: Marker3D) -> PackedVector3Array:
+	var entrance: Vector3 = spot.get_node("Entrance").global_position
+	var route := find_path(entrance)
+	if route.is_empty() or flat_distance(route[-1], entrance) > WAYPOINT_DISTANCE:
+		return PackedVector3Array()
+	route.append(spot.global_position)
+	return route
+
+
+func react_to_player(landed: bool) -> void:
+	if not is_instance_valid(player):
+		return
+	var distance := flat_distance(global_position, player.global_position)
+	if distance > ALERT_DISTANCE:
+		return
+	var motion: Vector3 = player.get_real_velocity()
+	var speed := Vector2(motion.x, motion.z).length()
+	if not landed and speed < 0.1 and absf(motion.y) < 0.5:
+		return
+	var query := PhysicsRayQueryParameters3D.create($HitBox.global_position, player.get_feet_position() + Vector3.UP * 0.5)
+	query.exclude = [get_rid(), player.get_rid()]
+	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+		return
+	if state == State.HIDE:
+		state_time = QUIET_TIME
+		return
+	if is_near_river(global_position):
+		return
+	if (landed or speed > player.SPEED + 0.5) and distance < SCARE_DISTANCE and flee_to_shelter():
+		return
+	if state != State.ALERT:
+		state = State.ALERT
+		set_path([])
+	state_time = 0.8
+	var offset: Vector3 = player.global_position - global_position
+	facing = atan2(offset.x, offset.z)
+
+
+func flee_to_shelter() -> bool:
+	# A second rat can block the first one's way back out.
+	var occupied: Array[Marker3D] = []
+	for rat in get_tree().get_nodes_in_group("rats"):
+		if rat.is_frightened():
+			occupied.append(rat.shelter)
+	var shortest := INF
+	for spot in get_tree().get_nodes_in_group("rat_shelters"):
+		if spot in occupied or flat_distance(global_position, spot.global_position) >= shortest:
+			continue
+		var route := path_to_shelter(spot)
+		if route.is_empty():
+			continue
+		var length := path_length(route)
+		if length < shortest and river_exposure(route) == 0.0:
+			shortest = length
+			shelter = spot
+			set_path(route)
+	if shortest == INF:
+		return false
+	state = State.FLEE
+	# Allow for other fleeing rats crossing this route on the way to cover.
+	state_time = shortest / SPEED + 2.0
+	dashes_left = 0
+	return true
+
+
+func scurry(delta: float, landed: bool) -> void:
 	river_check_time -= delta
 	if river_check_time <= 0.0:
 		river_check_time = 0.15
@@ -106,6 +208,34 @@ func scurry(delta: float) -> void:
 				flee_river()
 			if state == State.PAUSE:
 				return
+
+	if state not in [State.FLEE, State.PEEK]:
+		react_to_player(landed)
+	if state == State.ALERT:
+		if state_time <= 0.0:
+			pause(random_rest())
+		return
+	if state == State.FLEE:
+		if path_index >= path.size():
+			state = State.HIDE
+			state_time = QUIET_TIME
+			set_path([])
+		elif state_time <= 0.0:
+			# Another rat may have taken the opening.
+			home = global_position
+			pause(0.5)
+		return
+	if state == State.HIDE:
+		if state_time <= 0.0:
+			state = State.PEEK
+			state_time = 1.4
+			set_path([shelter.get_node("Entrance").global_position])
+		return
+	if state == State.PEEK:
+		if state_time <= 0.0:
+			home = global_position
+			pause(random_rest())
+		return
 
 	if state == State.DASH:
 		var moved := get_real_velocity()
@@ -260,7 +390,7 @@ func _on_navigation_agent_3d_velocity_computed(safe_velocity):
 	if not is_alive:
 		return
 	var delta := get_physics_process_delta_time()
-	if state == State.PAUSE:
+	if state in [State.PAUSE, State.ALERT, State.HIDE] or (state == State.PEEK and path_index >= path.size()):
 		safe_velocity = Vector3.ZERO
 	safe_velocity.y = velocity.y
 	velocity = velocity.move_toward(safe_velocity, ACCELERATION * delta)
@@ -281,6 +411,8 @@ func animate(delta: float) -> void:
 	var normal := get_floor_normal() if is_on_floor() else Vector3.UP
 	var tilt := Basis(Quaternion(Vector3.UP, normal))
 	var nose_up := sniff * (0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.03)) if state == State.PAUSE else 0.0
+	if state in [State.ALERT, State.PEEK]:
+		nose_up = 0.5
 	var right := Vector3.RIGHT.rotated(Vector3.UP, root_node.rotation.y)
 	var target := tilt * Basis(right, -nose_up) * model_basis
 	model.basis = model.basis.orthonormalized().slerp(target.orthonormalized(), minf(delta * 12.0, 1.0))

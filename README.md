@@ -2,10 +2,23 @@
 
 Lead all ten rats out of Hameln and into the river that runs along the east
 side of the valley. From the covered well, follow the blue River sign past the
-striped stalls and through the pennants to the riverside trail. Rats
-scurry about on their own until you play your pipe near them. Keep playing and
-stay close as you lead them to the water. If you stop or outrun a rat, it
-settles where it is until you play within range again. Each rat scores once.
+striped stalls and through the pennants to the riverside trail. For a more
+sheltered route, turn south past the bench into the courtyard behind the
+bakery. Follow the washing line to the second River sign and wind through the
+alley, or take the gap beside the bakery back to the square.
+
+Walk up to a rat and it will look up. Sprinting or landing beside it can
+send it into hiding. Stand still and give it time to peek out before you
+lead it away.
+
+Blue paw signs mark hiding places under stalls, carts and fences. The two
+openings under the bakery connect the street to the courtyard. Play close to
+one end to draw nearby rats through from the other side. The Piper has to go
+around. Rats finish crossing even if you stop playing midway.
+
+Keep playing and stay close as you lead rats to the water. If you stop or
+outrun a rat, it settles nearby until you play within range again. Each rat
+scores once.
 
 ## Run the game
 
@@ -32,14 +45,21 @@ godot --headless --import
 godot --headless --max-fps 60 --script res://tests/gameplay.gd
 godot --headless --max-fps 60 --script res://tests/terrain.gd
 godot --headless --fixed-fps 60 --script res://tests/pipe.gd
+godot --headless --fixed-fps 60 --script res://tests/neighbourhood.gd
+godot --headless --fixed-fps 60 --script res://tests/shelters.gd
+godot --headless --fixed-fps 60 --script res://tests/wary_rats.gd
 godot --headless --fixed-fps 60 --script res://tests/playthrough.gd
 ```
 
 The gameplay test runs the menu, volume controls, rat following, river scoring,
 fall recovery, win screen and replay. The terrain test checks the ground, the
 paths to the river and that players cannot leave the valley. It takes about a minute.
-The pipe test covers the pipe, its tune and the idle rats. The playthrough test wins
-the whole game with the real controls.
+The pipe test covers the pipe, its tune and the idle rats. The neighbourhood test
+checks cover from the far bank and leads three rats along each river route.
+The shelter test checks the hiding places, both directions of the passage
+and the Piper's detour. The wary rat test covers walking, sprinting, landing,
+cover, river avoidance and recovery. The playthrough test wins the whole game
+with the real controls.
 
 The 3D view renders at 67% and is upscaled with FSR to keep integrated GPUs smooth.
 Raise **Render Scale** on the town scene's root for a sharper image. Scaling only
